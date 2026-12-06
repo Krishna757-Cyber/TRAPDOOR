@@ -1,0 +1,47 @@
+:root {
+  /* midnight */
+  --ink-950: #070b16;
+  --ink-900: #0c1324;
+  --ink-800: #131c33;
+  --ink-700: #1c2744;
+  --ink-600: #2a3858;
+  /* brass */
+  --brass-300: #e9ce8f;
+  --brass-400: #d9b565;
+  --brass-500: #c39a45;
+  --brass-700: #8a6a2b;
+  /* paper */
+  --paper-50: #f6efdf;
+  --paper-100: #efe6d0;
+  --paper-200: #e7dcc2;
+  --muted: #a9b1c6;
+  /* verdict light: lit = yes, dark = no */
+  --lamp-200: #ffe9b0;
+  --lamp-400: #ffc857;
+  --iron-500: #6e7ca3;
+  --iron-700: #3a4666;
+  /* card colours (always paired with a pattern) */
+  --c-red: #e0533f;
+  --c-blue: #3f7fe6;
+  --c-yellow: #f2c14e;
+  --c-green: #43a878;
+  /* shape of things */
+  --r-s: 8px;
+  --r-m: 14px;
+  --r-l: 22px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-brass:
+    inset 0 1px 0 rgba(255, 236, 190, 0.55),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.25),
+    0 6px 16px rgba(0, 0, 0, 0.45);
+  --glow-lamp:
+    0 0 4px rgba(255, 233, 176, 0.9),
+    0 0 24px rgba(255, 200, 87, 0.45);
+  --focus: 0 0 0 3px var(--ink-950), 0 0 0 5px var(--brass-300);
+}

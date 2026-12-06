@@ -1,0 +1,83 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "trapdoor-descent",
+  "post": {
+    "dir": "dist/client",
+    "entrypoints": {
+      "default": {
+        "inline": true,
+        "height": "regular",
+        "entry": "splash.html"
+      },
+      "game": {
+        "height": "tall",
+        "entry": "index.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user"
+    },
+    "http": {
+      "enable": false,
+      "domains": []
+    }
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Create TRAPDOOR post (today)",
+        "description": "Publish today's daily machine",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-create",
+        "postFilter": "none"
+      },
+      {
+        "label": "Create TRAPDOOR post (pick puzzle)",
+        "description": "Choose a puzzle from the bank",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-pick",
+        "postFilter": "none"
+      },
+      {
+        "label": "Seed demo posts (4 puzzles)",
+        "description": "Create 4 demo posts across tiers and traps",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/seed-demo",
+        "postFilter": "none"
+      }
+    ]
+  },
+  "forms": {
+    "pickPuzzleForm": "/internal/form/pick-puzzle"
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": {
+        "endpoint": "/internal/cron/daily-post",
+        "cron": "0 0 * * *"
+      },
+      "rollup": {
+        "endpoint": "/internal/cron/rollup",
+        "cron": "*/10 * * * *"
+      }
+    }
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install"
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build"
+  }
+}

@@ -1,0 +1,46 @@
+:root {
+  --ink-950: #070b16;
+  --ink-900: #0c1324;
+  --ink-800: #131c33;
+  --ink-700: #1c2744;
+  --ink-600: #2a3858;
+  --brass-300: #e9ce8f;
+  --brass-400: #d9b565;
+  --brass-500: #c39a45;
+  --brass-700: #8a6a2b;
+  --paper-50: #f6efdf;
+  --paper-100: #efe6d0;
+  --paper-200: #e7dcc2;
+  --muted: #a9b1c6;
+  --lamp-200: #ffe9b0;
+  --lamp-400: #ffc857;
+  --iron-500: #6e7ca3;
+  --iron-700: #3a4666;
+  --r-s: 8px;
+  --r-m: 14px;
+  --r-l: 22px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--ink-950);
+  color: var(--paper-50);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(217, 181, 101, 0.08), transparent 60%),
+    radial-gradient(100% 100% at 50% 50%, transparent 55%, rgba(4, 6, 12, 0.55) 100%),
+    linear-gradient(180deg, var(--ink-900), var(--ink-950));
+}

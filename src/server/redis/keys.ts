@@ -1,0 +1,29 @@
+export const PLAYER_TTL_SECONDS = 45 * 24 * 60 * 60; // 45 days
+export const IDEMPOTENCY_TTL_SECONDS = 60 * 60; // 1 hour
+export const PRACTICE_TTL_SECONDS = 24 * 60 * 60; // 1 day
+
+export const keys = {
+  launchDate: () => 'meta:launch',
+  puzzle: (puzzleId: string) => `pz:${puzzleId}`,
+  puzzleOrder: () => 'pz:order',
+  day: (utcDateKey: string) => `day:${utcDateKey}`,
+  player: (puzzleId: string, uid: string) => `pl:${puzzleId}:${uid}`,
+  playerIndex: (uid: string) => `pidx:${uid}`,
+  practice: (practiceId: string, uid: string) => `pr:${practiceId}:${uid}`,
+  statFinishers: (puzzleId: string) => `st:${puzzleId}:n`,
+  statSolved: (puzzleId: string) => `st:${puzzleId}:solved`,
+  statCounterBroken: (puzzleId: string) => `st:${puzzleId}:broke`,
+  statHyp: (puzzleId: string) => `st:${puzzleId}:hyp`,
+  statTested: (puzzleId: string) => `st:${puzzleId}:tested`,
+  statAccepted: (puzzleId: string) => `st:${puzzleId}:accepted`,
+  statFirstCounter: (puzzleId: string) => `st:${puzzleId}:firstCounter`,
+  leaderboard: (puzzleId: string) => `lb:${puzzleId}`,
+  username: (uid: string) => `un:${uid}`,
+  streak: (uid: string) => `streak:${uid}`,
+  settings: (uid: string) => `settings:${uid}`,
+  badges: (uid: string) => `badges:${uid}`,
+  beacons: (puzzleId: string) => `bc:${puzzleId}`,
+  beaconMeta: (puzzleId: string, uid: string) => `bcmeta:${puzzleId}:${uid}`,
+  rateLimit: (uid: string, minuteBucket: number) => `rl:${uid}:${minuteBucket}`,
+  idempotency: (uid: string, requestId: string) => `idemp:${uid}:${requestId}`,
+};

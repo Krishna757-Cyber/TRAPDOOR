@@ -1,0 +1,1500 @@
+[
+  {
+    "id": "pz-001",
+    "tier": 1,
+    "trapKind": "coincidence",
+    "rule": {
+      "op": "atom",
+      "atom": {
+        "kind": "qty",
+        "test": "eq1"
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "odd"
+        }
+      }
+    ],
+    "starterIds": [
+      33,
+      42,
+      15
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "The starter cards fit \"odd quantity\" by coincidence. The real rule is \"quantity 1\"."
+  },
+  {
+    "id": "pz-002",
+    "tier": 2,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "circle"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      4,
+      10,
+      2
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "circle"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "The starter cards made the broader guess \"quantity ≥ 2\" look right. Testing two red triangles reveals the machine rejects it, narrowing the rule to \"circle and quantity ≥ 2\"."
+  },
+  {
+    "id": "pz-003",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "square"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "yellow"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "yellow"
+        }
+      }
+    ],
+    "starterIds": [
+      42,
+      8,
+      19
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "yellow"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one red square, which only a test outside your guess could reveal. The full rule is \"square or yellow\"."
+  },
+  {
+    "id": "pz-004",
+    "tier": 4,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "lte2"
+        }
+      },
+      "right": {
+        "op": "not",
+        "arg": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "yellow"
+          }
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "lte2"
+        }
+      }
+    ],
+    "starterIds": [
+      4,
+      37,
+      27
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 3,
+    "editorial": "The starter cards made the broader guess \"quantity ≤ 2\" look right. Testing one yellow circle reveals the machine rejects it, narrowing the rule to \"quantity ≤ 2 and not yellow\"."
+  },
+  {
+    "id": "pz-005",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "green"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      }
+    ],
+    "starterIds": [
+      11,
+      32,
+      38
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq3"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one green circle, which only a test outside your guess could reveal. The full rule is \"green or quantity 3\"."
+  },
+  {
+    "id": "pz-006",
+    "tier": 5,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "circle"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "qty",
+            "test": "eq2"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "blue"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "blue"
+        }
+      }
+    ],
+    "starterIds": [
+      40,
+      5,
+      27
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "blue"
+      }
+    ],
+    "parSteps": 6,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts two red circles, which only a test outside your guess could reveal. The full rule is \"(circle and quantity 2) or blue\"."
+  },
+  {
+    "id": "pz-007",
+    "tier": 5,
+    "trapKind": "double",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "circle"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "blue"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq1"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq1"
+        }
+      },
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "odd"
+        }
+      }
+    ],
+    "starterIds": [
+      36,
+      27,
+      18
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq1"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 6,
+    "editorial": "Both \"quantity 1\" and \"odd quantity\" explained every starter card. Only testing outside those assumptions—such as two blue circles, which the machine accepts—reveals \"(circle and blue) or quantity 1\"."
+  },
+  {
+    "id": "pz-008",
+    "tier": 1,
+    "trapKind": "coincidence",
+    "rule": {
+      "op": "atom",
+      "atom": {
+        "kind": "shape",
+        "value": "star"
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      47,
+      41,
+      43
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 1,
+    "editorial": "The three starter cards matched \"quantity ≥ 2\" by coincidence, even though the machine actually checks \"star\". Testing two red circles (rejected) or one red star (accepted) breaks the coincidence immediately."
+  },
+  {
+    "id": "pz-009",
+    "tier": 2,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "red"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      2,
+      37,
+      14
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "red"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "The starter cards made the broader guess \"quantity ≥ 2\" look right. Testing two blue circles reveals the machine rejects it, narrowing the rule to \"red and quantity ≥ 2\"."
+  },
+  {
+    "id": "pz-010",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "blue"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      }
+    ],
+    "starterIds": [
+      1,
+      31,
+      46
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq2"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one blue circle, which only a test outside your guess could reveal. The full rule is \"blue or quantity 2\"."
+  },
+  {
+    "id": "pz-011",
+    "tier": 4,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "star"
+        }
+      },
+      "right": {
+        "op": "not",
+        "arg": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "red"
+          }
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "star"
+        }
+      }
+    ],
+    "starterIds": [
+      45,
+      40,
+      44
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "star"
+      }
+    ],
+    "parSteps": 5,
+    "editorial": "The starter cards made the broader guess \"star\" look right. Testing one red star reveals the machine rejects it, narrowing the rule to \"star and not red\"."
+  },
+  {
+    "id": "pz-012",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "blue"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq1"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq1"
+        }
+      }
+    ],
+    "starterIds": [
+      18,
+      9,
+      27
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq1"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts two blue circles, which only a test outside your guess could reveal. The full rule is \"blue or quantity 1\"."
+  },
+  {
+    "id": "pz-013",
+    "tier": 5,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "blue"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "qty",
+            "test": "eq2"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "star"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "star"
+        }
+      }
+    ],
+    "starterIds": [
+      42,
+      47,
+      37
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "star"
+      }
+    ],
+    "parSteps": 7,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts two blue circles, which only a test outside your guess could reveal. The full rule is \"(blue and quantity 2) or star\"."
+  },
+  {
+    "id": "pz-014",
+    "tier": 5,
+    "trapKind": "double",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "circle"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "blue"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      },
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "odd"
+        }
+      }
+    ],
+    "starterIds": [
+      14,
+      5,
+      44
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq3"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 6,
+    "editorial": "Both \"quantity 3\" and \"odd quantity\" explained every starter card. Only testing outside those assumptions—such as two blue circles, which the machine accepts—reveals \"(circle and blue) or quantity 3\"."
+  },
+  {
+    "id": "pz-015",
+    "tier": 1,
+    "trapKind": "coincidence",
+    "rule": {
+      "op": "atom",
+      "atom": {
+        "kind": "colour",
+        "value": "red"
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      38,
+      2,
+      25
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 1,
+    "editorial": "The three starter cards matched \"quantity ≥ 2\" by coincidence, even though the machine actually checks \"red\". Testing two blue circles (rejected) or one red circle (accepted) breaks the coincidence immediately."
+  },
+  {
+    "id": "pz-016",
+    "tier": 2,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "blue"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      16,
+      5,
+      41
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "blue"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "The starter cards made the broader guess \"quantity ≥ 2\" look right. Testing two red circles reveals the machine rejects it, narrowing the rule to \"blue and quantity ≥ 2\"."
+  },
+  {
+    "id": "pz-017",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "red"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq1"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "red"
+        }
+      }
+    ],
+    "starterIds": [
+      0,
+      14,
+      37
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "red"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one blue circle, which only a test outside your guess could reveal. The full rule is \"red or quantity 1\"."
+  },
+  {
+    "id": "pz-018",
+    "tier": 4,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      },
+      "right": {
+        "op": "not",
+        "arg": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "triangle"
+          }
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      }
+    ],
+    "starterIds": [
+      44,
+      26,
+      11
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq3"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "The starter cards made the broader guess \"quantity 3\" look right. Testing three red triangles reveals the machine rejects it, narrowing the rule to \"quantity 3 and not triangle\"."
+  },
+  {
+    "id": "pz-019",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "triangle"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq3"
+        }
+      }
+    ],
+    "starterIds": [
+      5,
+      38,
+      23
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq3"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one red triangle, which only a test outside your guess could reveal. The full rule is \"triangle or quantity 3\"."
+  },
+  {
+    "id": "pz-020",
+    "tier": 5,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "red"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "qty",
+            "test": "odd"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "circle"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "circle"
+        }
+      }
+    ],
+    "starterIds": [
+      4,
+      11,
+      0
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "circle"
+      }
+    ],
+    "parSteps": 3,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one red triangle, which only a test outside your guess could reveal. The full rule is \"(red and odd quantity) or circle\"."
+  },
+  {
+    "id": "pz-021",
+    "tier": 5,
+    "trapKind": "double",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "circle"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "red"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      },
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      37,
+      4,
+      19
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq2"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "Both \"quantity 2\" and \"quantity ≥ 2\" explained every starter card. Only testing outside those assumptions—such as one red circle, which the machine accepts—reveals \"(circle and red) or quantity 2\"."
+  },
+  {
+    "id": "pz-022",
+    "tier": 1,
+    "trapKind": "coincidence",
+    "rule": {
+      "op": "atom",
+      "atom": {
+        "kind": "qty",
+        "test": "eq2"
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      19,
+      34,
+      4
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "gte2"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "The starter cards fit \"quantity ≥ 2\" by coincidence. The real rule is \"quantity 2\"."
+  },
+  {
+    "id": "pz-023",
+    "tier": 2,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "circle"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "lte2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "lte2"
+        }
+      }
+    ],
+    "starterIds": [
+      7,
+      0,
+      9
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "circle"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "The starter cards made the broader guess \"quantity ≤ 2\" look right. Testing one red triangle reveals the machine rejects it, narrowing the rule to \"circle and quantity ≤ 2\"."
+  },
+  {
+    "id": "pz-024",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "star"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "green"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "green"
+        }
+      }
+    ],
+    "starterIds": [
+      46,
+      33,
+      11
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "green"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one red star, which only a test outside your guess could reveal. The full rule is \"star or green\"."
+  },
+  {
+    "id": "pz-025",
+    "tier": 4,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "blue"
+        }
+      },
+      "right": {
+        "op": "not",
+        "arg": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "circle"
+          }
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "blue"
+        }
+      }
+    ],
+    "starterIds": [
+      28,
+      41,
+      15
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "blue"
+      }
+    ],
+    "parSteps": 4,
+    "editorial": "The starter cards made the broader guess \"blue\" look right. Testing one blue circle reveals the machine rejects it, narrowing the rule to \"blue and not circle\"."
+  },
+  {
+    "id": "pz-026",
+    "tier": 3,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "red"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      }
+    ],
+    "starterIds": [
+      31,
+      4,
+      46
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq2"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 3,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one red circle, which only a test outside your guess could reveal. The full rule is \"red or quantity 2\"."
+  },
+  {
+    "id": "pz-027",
+    "tier": 5,
+    "trapKind": "underfit",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "circle"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "qty",
+            "test": "lte2"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "red"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "colour",
+          "value": "red"
+        }
+      }
+    ],
+    "starterIds": [
+      24,
+      14,
+      37
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "red"
+      }
+    ],
+    "parSteps": 6,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one blue circle, which only a test outside your guess could reveal. The full rule is \"(circle and quantity ≤ 2) or red\"."
+  },
+  {
+    "id": "pz-028",
+    "tier": 5,
+    "trapKind": "double",
+    "rule": {
+      "op": "or",
+      "left": {
+        "op": "and",
+        "left": {
+          "op": "atom",
+          "atom": {
+            "kind": "shape",
+            "value": "star"
+          }
+        },
+        "right": {
+          "op": "atom",
+          "atom": {
+            "kind": "colour",
+            "value": "green"
+          }
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "eq2"
+        }
+      },
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "gte2"
+        }
+      }
+    ],
+    "starterIds": [
+      4,
+      25,
+      43
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "eq2"
+      },
+      {
+        "kind": "qty",
+        "test": "gte2"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
+      }
+    ],
+    "parSteps": 6,
+    "editorial": "Both \"quantity 2\" and \"quantity ≥ 2\" explained every starter card. Only testing outside those assumptions—such as one green star, which the machine accepts—reveals \"(star and green) or quantity 2\"."
+  },
+  {
+    "id": "pz-029",
+    "tier": 1,
+    "trapKind": "coincidence",
+    "rule": {
+      "op": "atom",
+      "atom": {
+        "kind": "shape",
+        "value": "triangle"
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "odd"
+        }
+      }
+    ],
+    "starterIds": [
+      23,
+      14,
+      15
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "qty",
+        "test": "odd"
+      }
+    ],
+    "parSteps": 1,
+    "editorial": "The three starter cards matched \"odd quantity\" by coincidence, even though the machine actually checks \"triangle\". Testing one red circle (rejected) or two red triangles (accepted) breaks the coincidence immediately."
+  },
+  {
+    "id": "pz-030",
+    "tier": 2,
+    "trapKind": "overfit",
+    "rule": {
+      "op": "and",
+      "left": {
+        "op": "atom",
+        "atom": {
+          "kind": "shape",
+          "value": "triangle"
+        }
+      },
+      "right": {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "odd"
+        }
+      }
+    },
+    "decoys": [
+      {
+        "op": "atom",
+        "atom": {
+          "kind": "qty",
+          "test": "odd"
+        }
+      }
+    ],
+    "starterIds": [
+      20,
+      12,
+      23
+    ],
+    "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "triangle"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      }
+    ],
+    "parSteps": 2,
+    "editorial": "The starter cards made the broader guess \"odd quantity\" look right. Testing one red circle reveals the machine rejects it, narrowing the rule to \"triangle and odd quantity\"."
+  }
+]
