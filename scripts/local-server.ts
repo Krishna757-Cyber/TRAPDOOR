@@ -101,6 +101,7 @@ const simulatorHtml = `<!doctype html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TRAPDOOR · Localhost Simulator</title>
+  __FAVICON_LINK__
   <style>
     * { box-sizing: border-box; }
     body {
@@ -256,7 +257,20 @@ const logoImgTag = logoFile
   ? `<img src="/${logoFile}" alt="TRAPDOOR" style="height:30px;width:auto;display:block;flex-shrink:0;object-fit:contain;background:transparent;border:none;border-radius:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.65));" />`
   : '';
 
-rootApp.get('/', (c) => c.html(simulatorHtml.replace('__LOGO_IMG__', logoImgTag)));
+const faviconFile = readdirSync(distClientDir).find((f) =>
+  /^trapdoor-favicon.*\.png$/.test(f)
+);
+const faviconLinkTag = faviconFile
+  ? `<link rel="icon" type="image/png" sizes="128x128" href="/${faviconFile}" />`
+  : '';
+
+rootApp.get('/', (c) =>
+  c.html(
+    simulatorHtml
+      .replace('__LOGO_IMG__', logoImgTag)
+      .replace('__FAVICON_LINK__', faviconLinkTag)
+  )
+);
 
 rootApp.post('/_local/cycle-user', (c) => {
   userIndex = (userIndex + 1) % (USERS.length + 1);
