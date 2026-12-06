@@ -12,11 +12,27 @@ import {
   type TrapKind,
 } from '../src/shared';
 
+function maxParForSlot(tier: Tier, trapKind: TrapKind): number {
+  switch (tier) {
+    case 1:
+      return 2;
+    case 2:
+      return 3;
+    case 3:
+      return 4;
+    case 4:
+      return 4;
+    case 5:
+      return trapKind === 'double' ? 5 : 4;
+  }
+}
+
 function buildCalendarSpecs(count: number): {
   id: string;
   tier: Tier;
   trapKind: TrapKind;
   weekday: string;
+  maxPar: number;
 }[] {
   // Derive puzzle bank schedule directly from canonical WEEKLY_CALENDAR (Mon..Sun)
   const orderedIndices = [1, 2, 3, 4, 5, 6, 0] as const;
@@ -27,6 +43,7 @@ function buildCalendarSpecs(count: number): {
     tier: Tier;
     trapKind: TrapKind;
     weekday: string;
+    maxPar: number;
   }[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -36,6 +53,7 @@ function buildCalendarSpecs(count: number): {
       tier: slot.tier,
       trapKind: slot.trapKind,
       weekday: slot.shortDay,
+      maxPar: maxParForSlot(slot.tier, slot.trapKind),
     });
   }
   return specs;

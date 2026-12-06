@@ -1,4 +1,4 @@
-import { ALL_ATOMS, evalAtom, type Atom } from '../atoms';
+import { ALL_ATOMS, atomId, evalAtom, type Atom } from '../atoms';
 import {
   attributeDifferenceCount,
   cardOf,
@@ -49,21 +49,54 @@ function shuffleWithRng<T>(items: readonly T[], rng: () => number): T[] {
   return arr;
 }
 
+function hashPuzzleChipKey(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 export function hypothesisOptionsForStarters(
   starterIds: readonly [CardId, CardId, CardId],
-  targetMask: Mask
+  targetMask: Mask,
+  opts?: {
+    readonly tier?: Tier;
+    readonly puzzleId?: string;
+    readonly decoyMask?: Mask;
+  }
 ): Atom[] {
+  const includeTarget = opts?.tier === 1;
   const seenMasks = new Set<Mask>();
   const result: Atom[] = [];
 
   for (const atom of ALL_ATOMS) {
     const m = maskOfAtom(atom);
-    if (m === targetMask) continue;
+    if (!includeTarget && m === targetMask) continue;
     if (seenMasks.has(m)) continue;
     if (starterIds.every((id) => evalAtom(atom, cardOf(id)))) {
       seenMasks.add(m);
       result.push(atom);
     }
+  }
+
+  if (includeTarget) {
+    let picked = result;
+    if (picked.length > 4) {
+      const must = picked.filter((a) => {
+        const m = maskOfAtom(a);
+        return m === targetMask || m === opts?.decoyMask;
+      });
+      const rest = picked.filter((a) => !must.includes(a));
+      picked = [...must, ...rest].slice(0, 4);
+    }
+    const seedKey = opts?.puzzleId ?? '';
+    return [...picked].sort((a, b) => {
+      const ha = hashPuzzleChipKey(`${seedKey}:${atomId(a)}`);
+      const hb = hashPuzzleChipKey(`${seedKey}:${atomId(b)}`);
+      return ha !== hb ? ha - hb : atomId(a).localeCompare(atomId(b));
+    });
   }
 
   return result.slice(0, 4);
@@ -166,7 +199,7 @@ export function validatePuzzle(puzzle: Puzzle): ValidationResult {
   const hypMasks = new Set<Mask>();
   for (const atom of puzzle.hypothesisOptions) {
     const m = maskOfAtom(atom);
-    if (m === targetMask) {
+    if (puzzle.tier > 1 && m === targetMask) {
       errors.push(
         `Hypothesis option "${atomToHypothesisLabel(atom)}" matches target rule.`
       );
@@ -182,6 +215,9 @@ export function validatePuzzle(puzzle: Puzzle): ValidationResult {
         );
       }
     }
+  }
+  if (puzzle.tier === 1 && !hypMasks.has(targetMask)) {
+    errors.push('Tier 1 puzzle hypothesis options must include the true rule.');
   }
 
   const maxSteps = puzzle.tier === 5 ? 7 : 6;
@@ -238,6 +274,15 @@ export function validatePuzzle(puzzle: Puzzle): ValidationResult {
         );
       }
     } else if (puzzle.trapKind === 'coincidence') {
+      if (
+        (decoyMask & targetMask) === decoyMask ||
+        (targetMask & decoyMask) === targetMask ||
+        popcountMask(decoyMask & targetMask) < 3
+      ) {
+        errors.push(
+          `Coincidence decoy "${ruleToText(primaryDecoy)}" must overlap target without subset/superset relation.`
+        );
+      }
       if (confirm.firstCounterexampleAt === null) {
         errors.push(
           'Coincidence trap did not produce a counterexample when testing inside decoy.'
@@ -306,17 +351,23 @@ function candidateDecoysForTarget(
       .map((atom) => atomRule(atom));
   }
 
-  // Coincidence: single atoms sharing at least 3 cards with targetMask
+  // Coincidence: single atoms sharing at least 3 cards with targetMask, without subset/superset relation
   return atoms
     .filter((atom) => {
       const m = maskOfAtom(atom);
-      return m !== targetMask && popcountMask(m & targetMask) >= 3;
+      return (
+        m !== targetMask &&
+        (m & targetMask) !== m &&
+        (targetMask & m) !== targetMask &&
+        popcountMask(m & targetMask) >= 3
+      );
     })
     .map((atom) => atomRule(atom));
 }
 
 function pickStarters(
   intersectionIds: readonly CardId[],
+  puzzleId: string,
   tier: Tier,
   targetRule: Rule,
   targetMask: Mask,
@@ -336,8 +387,13 @@ function pickStarters(
           shuffled[k]!,
         ];
         if (!isStarterDiversityValid(tier, triple, targetRule)) continue;
-        const hyp = hypothesisOptionsForStarters(triple, targetMask);
+        const hyp = hypothesisOptionsForStarters(triple, targetMask, {
+          tier,
+          puzzleId,
+          decoyMask,
+        });
         if (hyp.length === 0) continue;
+        if (tier === 1 && !hyp.some((a) => maskOfAtom(a) === targetMask)) continue;
         if (!hyp.some((a) => maskOfAtom(a) === decoyMask)) {
           if (ALL_SINGLE_ATOM_MASKS.has(decoyMask)) continue;
         }
@@ -359,6 +415,7 @@ export function buildPuzzle(opts: {
   readonly trapKind: TrapKind;
   readonly seed?: number;
   readonly excludeMasks?: ReadonlySet<Mask>;
+  readonly maxPar?: number;
 }): Puzzle | null {
   const rng = mulberry32(opts.seed ?? 1);
   const rules = shuffleWithRng(enumerateRules(opts.tier), rng);
@@ -384,6 +441,7 @@ export function buildPuzzle(opts: {
 
       const starters = pickStarters(
         intersection,
+        opts.id,
         opts.tier,
         entry.rule,
         targetMask,
@@ -392,7 +450,11 @@ export function buildPuzzle(opts: {
       );
       if (!starters) continue;
 
-      const hyp = hypothesisOptionsForStarters(starters, targetMask);
+      const hyp = hypothesisOptionsForStarters(starters, targetMask, {
+        tier: opts.tier,
+        puzzleId: opts.id,
+        decoyMask,
+      });
       if (hyp.length === 0) continue;
 
       const decoyList: Rule[] = [primaryDecoy];
@@ -413,7 +475,7 @@ export function buildPuzzle(opts: {
         }
       }
 
-      const maxSteps = opts.tier === 5 ? 7 : 6;
+      const maxSteps = opts.maxPar ?? (opts.tier === 5 ? 7 : 6);
       const greedy = solveGreedy({
         starterIds: starters,
         targetMask,
@@ -421,7 +483,7 @@ export function buildPuzzle(opts: {
         candidateMasks: solverPool,
         maxSteps,
       });
-      if (!greedy.solved) continue;
+      if (!greedy.solved || greedy.steps > maxSteps) continue;
 
       const editorial = buildEditorial({
         trapKind: opts.trapKind,
@@ -457,6 +519,7 @@ export function generatePuzzleBank(
     readonly id: string;
     readonly tier: Tier;
     readonly trapKind: TrapKind;
+    readonly maxPar?: number;
   }[],
   baseSeed = 20261130
 ): Puzzle[] {
@@ -471,13 +534,26 @@ export function generatePuzzleBank(
       trapKind: spec.trapKind,
       seed: baseSeed + i * 97,
       excludeMasks: usedMasks,
+      ...(spec.maxPar !== undefined ? { maxPar: spec.maxPar } : {}),
     });
+    if (!built && spec.tier === 5 && (spec.maxPar ?? 7) < 5) {
+      built = buildPuzzle({
+        id: spec.id,
+        tier: spec.tier,
+        trapKind: spec.trapKind,
+        seed: baseSeed + i * 97,
+        excludeMasks: usedMasks,
+        maxPar: 5,
+      });
+    }
     if (!built) {
       built = buildPuzzle({
         id: spec.id,
         tier: spec.tier,
         trapKind: spec.trapKind,
         seed: baseSeed + i * 97 + 13,
+        excludeMasks: usedMasks,
+        ...(spec.maxPar !== undefined ? { maxPar: spec.maxPar } : {}),
       });
     }
     if (!built) {

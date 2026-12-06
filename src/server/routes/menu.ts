@@ -3,6 +3,7 @@ import type { UiResponse } from '@devvit/web/shared';
 import { ensureBankLoaded, getBundledBank } from '../core/bank';
 import { buildRedditPostUrl, createTrapdoorPost, formatWeekdayForDemo } from '../core/post';
 import type { ServerPlatform } from '../platform';
+import type { Puzzle } from '../../shared';
 
 export const createMenuRouter = (platform: ServerPlatform): Hono => {
   const menu = new Hono();
@@ -64,12 +65,22 @@ export const createMenuRouter = (platform: ServerPlatform): Hono => {
     try {
       await ensureBankLoaded(platform);
       const bank = getBundledBank();
+      const pickLowestPar = (pred: (p: Puzzle) => boolean): Puzzle | undefined => {
+        const matches = bank
+          .filter(pred)
+          .sort((a, b) =>
+            a.parSteps !== b.parSteps
+              ? a.parSteps - b.parSteps
+              : a.id.localeCompare(b.id)
+          );
+        return matches[0];
+      };
       const targets = [
-        bank.find((p) => p.tier === 1 && p.trapKind === 'coincidence'),
-        bank.find((p) => p.tier === 2 && p.trapKind === 'overfit'),
-        bank.find((p) => p.tier === 3 && p.trapKind === 'underfit'),
-        bank.find((p) => p.tier === 5 && p.trapKind === 'double'),
-      ].filter((p): p is NonNullable<typeof p> => Boolean(p));
+        pickLowestPar((p) => p.tier === 1),
+        pickLowestPar((p) => p.tier === 2),
+        pickLowestPar((p) => p.tier === 3 && p.parSteps <= 4),
+        pickLowestPar((p) => p.tier === 5 && p.parSteps <= 4),
+      ].filter((p): p is Puzzle => Boolean(p));
 
       const createdIds: string[] = [];
       for (const p of targets) {

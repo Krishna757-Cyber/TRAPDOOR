@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALL_CARDS,
+  atomToHypothesisLabel,
   createEmptyBuilderState,
   doesExperimentBreakGuess,
   evalRule,
@@ -194,7 +195,14 @@ export const TutorialFlow = ({
           </h2>
           <div className="chip-grid">
             {[
-              { id: 'qty:lte2', label: 'Quantity ≤ 2' },
+              {
+                id: 'colour:red',
+                label: atomToHypothesisLabel({ kind: 'colour', value: 'red' }),
+              },
+              {
+                id: 'qty:lte2',
+                label: atomToHypothesisLabel({ kind: 'qty', test: 'lte2' }),
+              },
               { id: 'else', label: t('guess.else') },
             ].map((opt) => (
               <button

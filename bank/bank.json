@@ -6,8 +6,8 @@
     "rule": {
       "op": "atom",
       "atom": {
-        "kind": "qty",
-        "test": "eq1"
+        "kind": "colour",
+        "value": "yellow"
       }
     },
     "decoys": [
@@ -15,27 +15,27 @@
         "op": "atom",
         "atom": {
           "kind": "qty",
-          "test": "odd"
+          "test": "lte2"
         }
       }
     ],
     "starterIds": [
-      33,
-      42,
-      15
+      7,
+      31,
+      18
     ],
     "hypothesisOptions": [
       {
         "kind": "qty",
-        "test": "odd"
+        "test": "lte2"
       },
       {
-        "kind": "qty",
-        "test": "lte2"
+        "kind": "colour",
+        "value": "yellow"
       }
     ],
-    "parSteps": 2,
-    "editorial": "The starter cards fit \"odd quantity\" by coincidence. The real rule is \"quantity 1\"."
+    "parSteps": 1,
+    "editorial": "The three starter cards matched \"quantity ≤ 2\" by coincidence, even though the machine actually checks \"yellow\". Testing one red circle (rejected) or three yellow circles (accepted) breaks the coincidence immediately."
   },
   {
     "id": "pz-002",
@@ -247,7 +247,7 @@
           "op": "atom",
           "atom": {
             "kind": "qty",
-            "test": "eq2"
+            "test": "eq1"
           }
         }
       },
@@ -269,9 +269,9 @@
       }
     ],
     "starterIds": [
-      40,
       5,
-      27
+      15,
+      40
     ],
     "hypothesisOptions": [
       {
@@ -279,8 +279,8 @@
         "value": "blue"
       }
     ],
-    "parSteps": 6,
-    "editorial": "Your first guess fit all three starter cards. But the machine also accepts two red circles, which only a test outside your guess could reveal. The full rule is \"(circle and quantity 2) or blue\"."
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one red circle, which only a test outside your guess could reveal. The full rule is \"(circle and quantity 1) or blue\"."
   },
   {
     "id": "pz-007",
@@ -301,7 +301,7 @@
           "op": "atom",
           "atom": {
             "kind": "colour",
-            "value": "blue"
+            "value": "red"
           }
         }
       },
@@ -309,7 +309,7 @@
         "op": "atom",
         "atom": {
           "kind": "qty",
-          "test": "eq1"
+          "test": "eq3"
         }
       }
     },
@@ -318,7 +318,7 @@
         "op": "atom",
         "atom": {
           "kind": "qty",
-          "test": "eq1"
+          "test": "eq3"
         }
       },
       {
@@ -330,14 +330,14 @@
       }
     ],
     "starterIds": [
-      36,
-      27,
-      18
+      29,
+      20,
+      47
     ],
     "hypothesisOptions": [
       {
         "kind": "qty",
-        "test": "eq1"
+        "test": "eq3"
       },
       {
         "kind": "qty",
@@ -345,11 +345,11 @@
       },
       {
         "kind": "qty",
-        "test": "lte2"
+        "test": "gte2"
       }
     ],
-    "parSteps": 6,
-    "editorial": "Both \"quantity 1\" and \"odd quantity\" explained every starter card. Only testing outside those assumptions—such as two blue circles, which the machine accepts—reveals \"(circle and blue) or quantity 1\"."
+    "parSteps": 4,
+    "editorial": "Both \"quantity 3\" and \"odd quantity\" explained every starter card. Only testing outside those assumptions—such as two red circles, which the machine accepts—reveals \"(circle and red) or quantity 3\"."
   },
   {
     "id": "pz-008",
@@ -377,6 +377,10 @@
       43
     ],
     "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "star"
+      },
       {
         "kind": "qty",
         "test": "gte2"
@@ -494,8 +498,8 @@
       "left": {
         "op": "atom",
         "atom": {
-          "kind": "shape",
-          "value": "star"
+          "kind": "qty",
+          "test": "eq1"
         }
       },
       "right": {
@@ -503,8 +507,8 @@
         "arg": {
           "op": "atom",
           "atom": {
-            "kind": "colour",
-            "value": "red"
+            "kind": "shape",
+            "value": "square"
           }
         }
       }
@@ -513,24 +517,32 @@
       {
         "op": "atom",
         "atom": {
-          "kind": "shape",
-          "value": "star"
+          "kind": "qty",
+          "test": "eq1"
         }
       }
     ],
     "starterIds": [
-      45,
-      40,
-      44
+      9,
+      36,
+      18
     ],
     "hypothesisOptions": [
       {
-        "kind": "shape",
-        "value": "star"
+        "kind": "qty",
+        "test": "eq1"
+      },
+      {
+        "kind": "qty",
+        "test": "odd"
+      },
+      {
+        "kind": "qty",
+        "test": "lte2"
       }
     ],
-    "parSteps": 5,
-    "editorial": "The starter cards made the broader guess \"star\" look right. Testing one red star reveals the machine rejects it, narrowing the rule to \"star and not red\"."
+    "parSteps": 4,
+    "editorial": "The starter cards made the broader guess \"quantity 1\" look right. Testing one red square reveals the machine rejects it, narrowing the rule to \"quantity 1 and not square\"."
   },
   {
     "id": "pz-012",
@@ -603,7 +615,7 @@
           "op": "atom",
           "atom": {
             "kind": "qty",
-            "test": "eq2"
+            "test": "lte2"
           }
         }
       },
@@ -611,7 +623,7 @@
         "op": "atom",
         "atom": {
           "kind": "shape",
-          "value": "star"
+          "value": "square"
         }
       }
     },
@@ -620,23 +632,23 @@
         "op": "atom",
         "atom": {
           "kind": "shape",
-          "value": "star"
+          "value": "square"
         }
       }
     ],
     "starterIds": [
-      42,
-      47,
-      37
+      29,
+      30,
+      25
     ],
     "hypothesisOptions": [
       {
         "kind": "shape",
-        "value": "star"
+        "value": "square"
       }
     ],
-    "parSteps": 7,
-    "editorial": "Your first guess fit all three starter cards. But the machine also accepts two blue circles, which only a test outside your guess could reveal. The full rule is \"(blue and quantity 2) or star\"."
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one blue circle, which only a test outside your guess could reveal. The full rule is \"(blue and quantity ≤ 2) or square\"."
   },
   {
     "id": "pz-014",
@@ -650,7 +662,7 @@
           "op": "atom",
           "atom": {
             "kind": "shape",
-            "value": "circle"
+            "value": "triangle"
           }
         },
         "right": {
@@ -686,9 +698,9 @@
       }
     ],
     "starterIds": [
-      14,
-      5,
-      44
+      38,
+      17,
+      35
     ],
     "hypothesisOptions": [
       {
@@ -704,8 +716,8 @@
         "test": "gte2"
       }
     ],
-    "parSteps": 6,
-    "editorial": "Both \"quantity 3\" and \"odd quantity\" explained every starter card. Only testing outside those assumptions—such as two blue circles, which the machine accepts—reveals \"(circle and blue) or quantity 3\"."
+    "parSteps": 5,
+    "editorial": "Both \"quantity 3\" and \"odd quantity\" explained every starter card. Only testing outside those assumptions—such as two blue triangles, which the machine accepts—reveals \"(triangle and blue) or quantity 3\"."
   },
   {
     "id": "pz-015",
@@ -733,6 +745,10 @@
       25
     ],
     "hypothesisOptions": [
+      {
+        "kind": "colour",
+        "value": "red"
+      },
       {
         "kind": "qty",
         "test": "gte2"
@@ -1070,8 +1086,8 @@
     "rule": {
       "op": "atom",
       "atom": {
-        "kind": "qty",
-        "test": "eq2"
+        "kind": "colour",
+        "value": "blue"
       }
     },
     "decoys": [
@@ -1079,27 +1095,27 @@
         "op": "atom",
         "atom": {
           "kind": "qty",
-          "test": "gte2"
+          "test": "odd"
         }
       }
     ],
     "starterIds": [
-      19,
-      34,
-      4
+      27,
+      17,
+      39
     ],
     "hypothesisOptions": [
       {
         "kind": "qty",
-        "test": "gte2"
+        "test": "odd"
       },
       {
-        "kind": "qty",
-        "test": "lte2"
+        "kind": "colour",
+        "value": "blue"
       }
     ],
-    "parSteps": 2,
-    "editorial": "The starter cards fit \"quantity ≥ 2\" by coincidence. The real rule is \"quantity 2\"."
+    "parSteps": 1,
+    "editorial": "The three starter cards matched \"odd quantity\" by coincidence, even though the machine actually checks \"blue\". Testing one red circle (rejected) or two blue circles (accepted) breaks the coincidence immediately."
   },
   {
     "id": "pz-023",
@@ -1304,7 +1320,7 @@
           "op": "atom",
           "atom": {
             "kind": "shape",
-            "value": "circle"
+            "value": "triangle"
           }
         },
         "right": {
@@ -1319,7 +1335,7 @@
         "op": "atom",
         "atom": {
           "kind": "colour",
-          "value": "red"
+          "value": "blue"
         }
       }
     },
@@ -1328,23 +1344,23 @@
         "op": "atom",
         "atom": {
           "kind": "colour",
-          "value": "red"
+          "value": "blue"
         }
       }
     ],
     "starterIds": [
-      24,
-      14,
-      37
+      29,
+      15,
+      40
     ],
     "hypothesisOptions": [
       {
         "kind": "colour",
-        "value": "red"
+        "value": "blue"
       }
     ],
-    "parSteps": 6,
-    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one blue circle, which only a test outside your guess could reveal. The full rule is \"(circle and quantity ≤ 2) or red\"."
+    "parSteps": 4,
+    "editorial": "Your first guess fit all three starter cards. But the machine also accepts one red triangle, which only a test outside your guess could reveal. The full rule is \"(triangle and quantity ≤ 2) or blue\"."
   },
   {
     "id": "pz-028",
@@ -1358,14 +1374,14 @@
           "op": "atom",
           "atom": {
             "kind": "shape",
-            "value": "star"
+            "value": "triangle"
           }
         },
         "right": {
           "op": "atom",
           "atom": {
             "kind": "colour",
-            "value": "green"
+            "value": "blue"
           }
         }
       },
@@ -1395,8 +1411,8 @@
     ],
     "starterIds": [
       4,
-      25,
-      43
+      22,
+      25
     ],
     "hypothesisOptions": [
       {
@@ -1412,8 +1428,8 @@
         "test": "lte2"
       }
     ],
-    "parSteps": 6,
-    "editorial": "Both \"quantity 2\" and \"quantity ≥ 2\" explained every starter card. Only testing outside those assumptions—such as one green star, which the machine accepts—reveals \"(star and green) or quantity 2\"."
+    "parSteps": 5,
+    "editorial": "Both \"quantity 2\" and \"quantity ≥ 2\" explained every starter card. Only testing outside those assumptions—such as one blue triangle, which the machine accepts—reveals \"(triangle and blue) or quantity 2\"."
   },
   {
     "id": "pz-029",
@@ -1436,11 +1452,15 @@
       }
     ],
     "starterIds": [
-      23,
-      14,
-      15
+      15,
+      12,
+      20
     ],
     "hypothesisOptions": [
+      {
+        "kind": "shape",
+        "value": "triangle"
+      },
       {
         "kind": "qty",
         "test": "odd"

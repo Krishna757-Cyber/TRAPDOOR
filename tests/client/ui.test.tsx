@@ -5,8 +5,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_CARDS, idOf } from '../../src/shared';
 import { createSoundEngine, type AudioCtxLike } from '../../src/client/audio/sound';
+import { CardGrid } from '../../src/client/components/CardGrid';
 import { CardTile } from '../../src/client/components/CardTile';
+import { PracticeSheet } from '../../src/client/components/PracticeSheet';
 import { ProfileSheet } from '../../src/client/components/ProfileSheet';
+import { SettingsSheet } from '../../src/client/components/SettingsSheet';
 import { AtlasScreen } from '../../src/client/screens/AtlasScreen';
 import { BriefingScreen } from '../../src/client/screens/BriefingScreen';
 import { InvestigateScreen } from '../../src/client/screens/InvestigateScreen';
@@ -181,6 +184,7 @@ describe('Phase 3 & 4 UI components and audio', () => {
       />
     );
 
+    expect(screen.getByText(/Investigator tip:/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Red cards' }));
     await waitFor(() => {
       expect(onLockGuess).toHaveBeenCalledWith('colour:red');
@@ -252,8 +256,9 @@ describe('Phase 3 & 4 UI components and audio', () => {
     const onDone = vi.fn();
     render(<TutorialFlow signedIn onDone={onDone} />);
 
-    // Skip is visible on Step 1 for signed-in users
+    // Skip is visible on Step 1 for signed-in users, and Red cards is offered honestly
     expect(screen.getByRole('button', { name: 'Skip intro' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Red cards' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Quantity ≤ 2' }));
     await waitFor(() => {
@@ -321,13 +326,46 @@ describe('Phase 3 & 4 UI components and audio', () => {
       />
     );
 
-    // Choose Red, test Reset & Undo
+    // Choose Red, test Reset & Undo, plus aria-live consistency region
     fireEvent.click(screen.getByRole('button', { name: 'Red' }));
+    expect(screen.getByText(/Explains \d+ of 3 observations/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reset' }).hasAttribute('disabled')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByText('BUILD YOUR THEORY')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByText('RED')).toBeTruthy();
+    cleanup();
+
+    // Tier 5 TheoryScreen renders A / B / C tabs one clause editor at a time with keyboard switching
+    render(
+      <TheoryScreen
+        tier={5}
+        starterIds={[idOf('circle', 'red', 1), idOf('triangle', 'blue', 2), idOf('square', 'yellow', 3)]}
+        experiments={[]}
+        attemptsLeft={3}
+        tokensLeft={6}
+        reducedMotion
+        onSubmitTheory={onSubmitTheory}
+        onBackToInvestigate={vi.fn()}
+      />
+    );
+    const tabA = screen.getByRole('tab', { name: /^A\s*·/i });
+    const tabB = screen.getByRole('tab', { name: /^B\s*·/i });
+    const tabC = screen.getByRole('tab', { name: /^C\s*·/i });
+    expect(tabA.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Clause A')).toBeTruthy();
+    expect(screen.queryByText('Clause B')).toBeNull();
+    expect(screen.queryByText('Clause C')).toBeNull();
+
+    // Keyboard ArrowRight switches cleanly to Clause B and updates only the active editor
+    fireEvent.keyDown(tabA, { key: 'ArrowRight' });
+    expect(tabB.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Clause B')).toBeTruthy();
+    expect(screen.queryByText('Clause A')).toBeNull();
+
+    fireEvent.click(tabC);
+    expect(tabC.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('Clause C')).toBeTruthy();
     cleanup();
 
     // RevealScreen renders counterexample spotlight under reducedMotion
@@ -451,6 +489,112 @@ describe('Phase 3 & 4 UI components and audio', () => {
       />
     );
     expect(screen.getByText('Collective Atlas')).toBeTruthy();
+    expect(screen.getByText(/0\/48 cards probed/)).toBeTruthy();
+    expect(screen.getByText(/Spotlight node/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'alice' })).toBeTruthy();
+    cleanup();
+
+    // PracticeSheet renders empty state when no replays unlocked, and replay list when unlocked
+    render(
+      <PracticeSheet
+        open
+        onClose={vi.fn()}
+        puzzles={[]}
+        loading={false}
+        onSelectPuzzle={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Finish a machine to unlock replays.')).toBeTruthy();
+    cleanup();
+
+    const onSelectPractice = vi.fn();
+    render(
+      <PracticeSheet
+        open
+        onClose={vi.fn()}
+        puzzles={[{ id: 'pz-002', dayNumber: 2, tier: 2, trapKind: 'overfit' }]}
+        loading={false}
+        onSelectPuzzle={onSelectPractice}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /#002 · Tier 2/i }));
+    expect(onSelectPractice).toHaveBeenCalledWith('pz-002');
+    cleanup();
+  });
+
+  it('enforces WP8 accessibility: modal focus restoration, keyboard tabs, aria-live consistency, settings toggles, and viewport zoomability', () => {
+    // 1. Both HTML entrypoints permit pinch/browser zoom (no user-scalable=no / maximum-scale=1.0)
+    for (const htmlFile of ['src/client/index.html', 'src/client/splash.html']) {
+      const html = readFileSync(resolve(process.cwd(), htmlFile), 'utf8');
+      expect(html, htmlFile).toContain('lang="en"');
+      expect(html, htmlFile).not.toMatch(/user-scalable=no|maximum-scale=1/i);
+    }
+
+    // 2. SettingsSheet renders role="dialog", aria-modal, accessible switches, moves focus in, and closes on Escape
+    const onClose = vi.fn();
+    const onUpdate = vi.fn();
+    render(
+      <SettingsSheet
+        open
+        onClose={onClose}
+        signedIn
+        settings={{
+          sound: true,
+          reducedMotion: false,
+          highContrast: true,
+          beacon: false,
+          hideMe: false,
+          tutorialDone: true,
+        }}
+        onUpdate={onUpdate}
+        onReset={vi.fn(async () => undefined)}
+      />
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('checkbox', { name: 'High contrast' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Reduced motion' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    // 3. CardGrid exposes shape tablist with ArrowRight keyboard navigation and labeled grid
+    const onChangeShape = vi.fn();
+    render(
+      <CardGrid
+        activeShape="circle"
+        onChangeShape={onChangeShape}
+        starterIds={[]}
+        testedVerdicts={new Map()}
+        selectedId={null}
+        onSelect={vi.fn()}
+      />
+    );
+    const shapeTabs = screen.getByRole('tablist', { name: 'Card shape filter' });
+    expect(shapeTabs).toBeTruthy();
+    expect(screen.getByRole('grid', { name: 'Circle cards' })).toBeTruthy();
+    const circleTab = screen.getByRole('tab', { name: 'Circle' });
+    fireEvent.keyDown(circleTab, { key: 'ArrowRight' });
+    expect(onChangeShape).toHaveBeenCalledWith('triangle');
+    cleanup();
+
+    // 4. TheoryScreen exposes accessible template group, Clause A/B/C tablist, attempts indicator, and aria-live region
+    render(
+      <TheoryScreen
+        tier={5}
+        starterIds={[idOf('circle', 'red', 1), idOf('triangle', 'blue', 2), idOf('square', 'yellow', 3)]}
+        experiments={[]}
+        attemptsLeft={2}
+        tokensLeft={5}
+        reducedMotion
+        onSubmitTheory={vi.fn(async () => ({ status: 'solved' as const }))}
+        onBackToInvestigate={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('group', { name: 'Choose a rule structure:' })).toBeTruthy();
+    expect(screen.getByRole('tablist', { name: 'Rule clauses' })).toBeTruthy();
+    expect(screen.getByLabelText('2 theory submissions left')).toBeTruthy();
+    expect(document.querySelector('[aria-live="polite"]')).toBeTruthy();
   });
 });

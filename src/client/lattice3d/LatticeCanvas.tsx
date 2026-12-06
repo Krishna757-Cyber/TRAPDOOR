@@ -38,7 +38,7 @@ import type { CardId } from '../../shared';
 import type { BeaconPoint } from '../../shared/api';
 import type { LatticeNodeState } from '../components/LatticeMini2D';
 import { CameraRig, type AxisSnap } from './CameraRig';
-import { FrameTimeGuard, computeTargetDpr } from './guard';
+import { FrameTimeGuard, computeTargetDpr, getLatticeQueryOverride } from './guard';
 import {
   ALL_NODE_POSITIONS,
   areLatticeNeighbors,
@@ -113,6 +113,7 @@ const LatticeCanvas = ({
 }: LatticeCanvasProps) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const rigRef = useRef<CameraRig | null>(null);
+  const stateVersionRef = useRef(0);
   const stateRef = useRef({
     states,
     heatCounts,
@@ -124,6 +125,7 @@ const LatticeCanvas = ({
   });
 
   useEffect(() => {
+    stateVersionRef.current += 1;
     stateRef.current = {
       states,
       heatCounts,
@@ -367,13 +369,22 @@ const LatticeCanvas = ({
     const dummy = new Object3D();
     const zeroMatrix = new Matrix4().makeScale(0, 0, 0);
     const smoothScale = new Float32Array(48).fill(0.35);
+    let syncedStateVersion = -1;
+    let scalesSettled = false;
 
     const syncInstances = () => {
+      const targetVersion = stateVersionRef.current;
+      const stateChanged = targetVersion !== syncedStateVersion;
+      if (!stateChanged && scalesSettled) {
+        return;
+      }
+
       const { states: curStates, heatCounts: heat, firstCounterCounts: fc, beacons: bcs, comparePathIds: pathIds, mode: curMode } =
         stateRef.current;
 
       const maxHeat = heat ? Math.max(1, ...heat) : 1;
       const litFlags = new Uint8Array(48);
+      let maxDelta = 0;
 
       for (let id = 0; id < 48; id++) {
         const pos = ALL_NODE_POSITIONS[id]!;
@@ -390,7 +401,9 @@ const LatticeCanvas = ({
               : isRejected
                 ? 0.56
                 : 0.34;
-        smoothScale[id] = smoothScale[id]! + (targetScale - smoothScale[id]!) * 0.22;
+        const delta = targetScale - smoothScale[id]!;
+        maxDelta = Math.max(maxDelta, Math.abs(delta));
+        smoothScale[id] = Math.abs(delta) < 0.002 ? targetScale : smoothScale[id]! + delta * 0.22;
         const sc = smoothScale[id]!;
 
         dummy.position.set(pos[0], pos[1], pos[2]);
@@ -410,6 +423,12 @@ const LatticeCanvas = ({
       unknownMesh.instanceMatrix.needsUpdate = true;
       rejectedMesh.instanceMatrix.needsUpdate = true;
       acceptedMesh.instanceMatrix.needsUpdate = true;
+      scalesSettled = maxDelta < 0.002;
+
+      if (!stateChanged) {
+        return;
+      }
+      syncedStateVersion = targetVersion;
 
       let litVertCount = 0;
       const posAttr = litEdgeGeo.getAttribute('position') as BufferAttribute;
@@ -628,7 +647,8 @@ const LatticeCanvas = ({
     );
     io.observe(container);
 
-    const guard = new FrameTimeGuard(40, 2000);
+    const guard = new FrameTimeGuard(65, 2500, 900, 12);
+    const force3d = getLatticeQueryOverride() === '3d';
     let rafId = 0;
     let lastTs = performance.now();
 
@@ -642,7 +662,7 @@ const LatticeCanvas = ({
       const dtMs = Math.min(200, Math.max(1, now - lastTs));
       lastTs = now;
 
-      if (guard.record(dtMs, now)) {
+      if (!force3d && guard.record(dtMs, now)) {
         onFallback('slow-frames');
         return;
       }

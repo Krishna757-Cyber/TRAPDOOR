@@ -84,19 +84,31 @@ export function daysBetweenUtcKeys(startKey: string, endKey: string): number {
   return Math.floor((b - a) / 86_400_000);
 }
 
+function sortByLowestParThenId(puzzles: readonly Puzzle[]): Puzzle[] {
+  return [...puzzles].sort((a, b) =>
+    a.parSteps !== b.parSteps
+      ? a.parSteps - b.parSteps
+      : a.id.localeCompare(b.id)
+  );
+}
+
 export function selectCalendarPuzzle(
   date: Date,
   dayNumber: number
 ): Puzzle {
   const slot = calendarSlotForDate(date);
-  const matching = BANK_PUZZLES.filter(
-    (p) => p.tier === slot.tier && p.trapKind === slot.trapKind
+  const matching = sortByLowestParThenId(
+    BANK_PUZZLES.filter(
+      (p) => p.tier === slot.tier && p.trapKind === slot.trapKind
+    )
   );
   if (matching.length > 0) {
     const weekIdx = Math.max(0, Math.floor((dayNumber - 1) / 7));
     return matching[weekIdx % matching.length]!;
   }
-  const byTier = BANK_PUZZLES.filter((p) => p.tier === slot.tier);
+  const byTier = sortByLowestParThenId(
+    BANK_PUZZLES.filter((p) => p.tier === slot.tier)
+  );
   if (byTier.length > 0) {
     return byTier[Math.max(0, dayNumber - 1) % byTier.length]!;
   }

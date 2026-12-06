@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALL_CARDS, idOf } from '../../src/shared';
 import type { LatticeNodeState } from '../../src/client/components/LatticeMini2D';
 import { LatticeView } from '../../src/client/lattice3d/LatticeView';
@@ -9,6 +9,12 @@ import { FrameTimeGuard } from '../../src/client/lattice3d/guard';
 import { ALL_NODE_POSITIONS } from '../../src/client/lattice3d/layout';
 
 describe('Phase 5 3D lattice logic, guard, and accessibility fallback', () => {
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState({}, '', '/');
+    vi.restoreAllMocks();
+  });
+
   it('assigns 48 unique 3D positions in the 4x4x3 grid', () => {
     const coords = new Set(ALL_NODE_POSITIONS.map((p) => p.join(',')));
     expect(coords.size).toBe(48);
@@ -34,11 +40,19 @@ describe('Phase 5 3D lattice logic, guard, and accessibility fallback', () => {
     expect(order1[0]).toBe(accepted[0]);
   });
 
-  it('trips FrameTimeGuard when average frame time exceeds 40 ms for 2 seconds', () => {
-    const guard = new FrameTimeGuard(40, 2000);
+  it('ignores startup frames within 600ms warmup and trips FrameTimeGuard after sustained slow frames', () => {
+    const guard = new FrameTimeGuard(40, 2000, 600, 8);
     expect(guard.isTripped()).toBe(false);
+    // Slow startup frames within first 600ms / 8 frames must not trip guard
     let ts = 0;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 8; i++) {
+      ts += 70;
+      guard.record(120, ts);
+    }
+    expect(guard.isTripped()).toBe(false);
+
+    // Sustained >40ms frames spanning 2s post-warmup trip guard cleanly
+    for (let i = 0; i < 45; i++) {
       ts += 55;
       guard.record(55, ts);
     }
@@ -60,5 +74,19 @@ describe('Phase 5 3D lattice logic, guard, and accessibility fallback', () => {
     );
     expect(screen.getByText('Qty 1')).toBeTruthy();
     expect(screen.getByText('one red circle')).toBeTruthy();
+  });
+
+  it('respects ?lattice=2d query override and logs explicit fallback reason', () => {
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    window.history.replaceState({}, '', '/?lattice=2d');
+    const states = new Map<number, LatticeNodeState>();
+    for (const c of ALL_CARDS) states.set(c.id, 'unknown');
+
+    render(<LatticeView mode="atlas" states={states} revealed reducedMotion={false} />);
+    expect(screen.getByText(/Lattice 2D \(query-2d\)/)).toBeTruthy();
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[TRAPDOOR Lattice] 2D fallback active:',
+      'query-2d'
+    );
   });
 });

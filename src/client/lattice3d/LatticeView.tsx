@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useCallback, useState } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import type { CardId } from '../../shared';
 import type { BeaconPoint } from '../../shared/api';
 import {
@@ -7,7 +7,11 @@ import {
 } from '../components/LatticeMini2D';
 import type { AxisSnap } from './CameraRig';
 import { LatticeTable } from './a11y/LatticeTable';
-import { isWebGLAvailable } from './guard';
+import {
+  getLatticeQueryOverride,
+  isWebGLAvailable,
+  logLatticeFallback,
+} from './guard';
 
 const LazyLatticeCanvas = lazy(() => import('./LatticeCanvas'));
 
@@ -57,17 +61,32 @@ export const LatticeView = ({
   onSelectNode?: ((cardId: CardId) => void) | undefined;
   height?: string;
 }) => {
-  const [fallbackMode, setFallbackMode] = useState<boolean>(
-    () => reducedMotion || !isWebGLAvailable()
-  );
+  const queryOverride = getLatticeQueryOverride();
+  const [fallbackReason, setFallbackReason] = useState<string | null>(() => {
+    if (queryOverride === '2d') return 'query-2d';
+    if (queryOverride === '3d') {
+      return isWebGLAvailable() ? null : 'webgl-unavailable';
+    }
+    if (reducedMotion) return 'reduced-motion';
+    if (!isWebGLAvailable()) return 'webgl-unavailable';
+    return null;
+  });
+  const fallbackMode = fallbackReason !== null;
   const [activeAxis, setActiveAxis] = useState<AxisSnap>('threeQuarter');
   const [snapRequest, setSnapRequest] = useState<{
     axis: AxisSnap;
     seq: number;
   } | null>(null);
 
-  const handleFallback = useCallback(() => {
-    setFallbackMode(true);
+  useEffect(() => {
+    if (fallbackReason) {
+      logLatticeFallback(fallbackReason);
+    }
+  }, [fallbackReason]);
+
+  const handleFallback = useCallback((reason: string) => {
+    logLatticeFallback(reason);
+    setFallbackReason(reason);
   }, []);
 
   const triggerSnap = (axis: AxisSnap) => {
@@ -89,7 +108,7 @@ export const LatticeView = ({
       ) : (
         <>
           <div style={{ height, width: '100%' }}>
-            <ChunkErrorBoundary onError={handleFallback}>
+            <ChunkErrorBoundary onError={() => handleFallback('chunk-failed')}>
               <Suspense
                 fallback={
                   <LatticeMini2D
@@ -149,6 +168,18 @@ export const LatticeView = ({
             Drag to orbit · Scroll or pinch to zoom · Tap any node
           </div>
         </>
+      )}
+      {queryOverride !== null && (
+        <div
+          className="mono-label"
+          style={{
+            textAlign: 'center',
+            fontSize: '0.625rem',
+            color: 'var(--brass-300)',
+          }}
+        >
+          Lattice {fallbackMode ? `2D (${fallbackReason})` : '3D (WebGL active)'}
+        </div>
       )}
     </div>
   );

@@ -85,6 +85,7 @@ export const EN_STRINGS = {
   'practice.badge': 'Practice',
   'practice.pickTitle': 'Practice Archive',
   'practice.back': 'Back to today’s machine',
+  'practice.empty': 'Finish a machine to unlock replays.',
 } as const;
 
 export type CopyKey = keyof typeof EN_STRINGS;

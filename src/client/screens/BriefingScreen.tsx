@@ -56,10 +56,9 @@ export const BriefingScreen = ({
       }}
     >
       <div
-        className="machine-window compactable"
+        className="machine-window compactable briefing-machine-window"
         style={{
-          flex: '0 0 38%',
-          minHeight: '214px',
+          flex: '0 0 43%',
           justifyContent: 'space-between',
         }}
       >
@@ -99,8 +98,8 @@ export const BriefingScreen = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '10px',
-            padding: '4px 0',
+            gap: '12px',
+            padding: '8px 0',
           }}
         >
           {starters.map((id, i) => (
@@ -110,12 +109,12 @@ export const BriefingScreen = ({
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '3px',
+                gap: '4px',
               }}
             >
               <CardTile
                 id={id}
-                size="grid"
+                size="slot"
                 state="accepted"
                 starterDot
                 tiltDeg={TILTS[i] ?? 0}
@@ -132,9 +131,15 @@ export const BriefingScreen = ({
         </div>
         <span
           className="mono-label"
-          style={{ position: 'relative', zIndex: 1, color: 'var(--paper-200)' }}
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            color: 'var(--paper-200)',
+            fontSize: '0.6875rem',
+            letterSpacing: '0.05em',
+          }}
         >
-          All 3 accepted · Discover the secret rule in up to 8 experiments
+          3 accepted · 8 experiments to solve
         </span>
       </div>
 
@@ -144,7 +149,6 @@ export const BriefingScreen = ({
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'space-between',
           gap: '10px',
         }}
       >
@@ -169,6 +173,15 @@ export const BriefingScreen = ({
           >
             {t('brief.sub')}
           </p>
+        </div>
+
+        <div
+          className="plaque warm"
+          style={{ padding: '8px 12px', fontSize: '0.8125rem', color: 'var(--paper-200)' }}
+        >
+          <strong style={{ color: 'var(--lamp-200)' }}>Investigator tip:</strong>{' '}
+          Confirming tests prove little. Pick cards that could{' '}
+          <strong style={{ color: 'var(--paper-50)' }}>break</strong> your hunch (+15 pts).
         </div>
 
         <div className="chip-grid" style={{ overflowY: 'auto' }}>
@@ -203,7 +216,7 @@ export const BriefingScreen = ({
 
         <p
           style={{
-            margin: 0,
+            margin: 'auto 0 0',
             fontSize: '0.75rem',
             lineHeight: 1.35,
             color: selectedId ? 'var(--brass-300)' : 'var(--muted)',

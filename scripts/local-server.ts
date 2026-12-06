@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { extname, normalize, resolve } from 'node:path';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
@@ -90,6 +90,7 @@ const MIME_TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
 };
@@ -168,7 +169,10 @@ const simulatorHtml = `<!doctype html>
 </head>
 <body>
   <div class="bar">
-    <strong id="mode-label">Inline Splash (390×320)</strong>
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+      __LOGO_IMG__
+      <strong id="mode-label">Inline Splash (390×320)</strong>
+    </div>
     <div class="controls">
       <button id="btn-inline" class="primary">Inline</button>
       <button id="btn-expanded">Mobile (390×844)</button>
@@ -245,7 +249,14 @@ const simulatorHtml = `<!doctype html>
 </body>
 </html>`;
 
-rootApp.get('/', (c) => c.html(simulatorHtml));
+const logoFile = readdirSync(distClientDir).find((f) =>
+  /^trapdoor-logo.*\.(webp|png)$/.test(f)
+);
+const logoImgTag = logoFile
+  ? `<img src="/${logoFile}" alt="TRAPDOOR" style="height:30px;width:auto;display:block;flex-shrink:0;object-fit:contain;background:transparent;border:none;border-radius:0;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.65));" />`
+  : '';
+
+rootApp.get('/', (c) => c.html(simulatorHtml.replace('__LOGO_IMG__', logoImgTag)));
 
 rootApp.post('/_local/cycle-user', (c) => {
   userIndex = (userIndex + 1) % (USERS.length + 1);

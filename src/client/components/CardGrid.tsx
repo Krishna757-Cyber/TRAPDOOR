@@ -46,6 +46,24 @@ export const CardGrid = ({
   disabled = false,
 }: CardGridProps) => {
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleShapeTabKeyDown = useCallback(
+    (idx: number, e: React.KeyboardEvent<HTMLButtonElement>) => {
+      let nextIdx: number | null = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % SHAPES.length;
+      else if (e.key === 'ArrowLeft')
+        nextIdx = (idx - 1 + SHAPES.length) % SHAPES.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = SHAPES.length - 1;
+      if (nextIdx === null) return;
+      e.preventDefault();
+      const nextShape = SHAPES[nextIdx]!;
+      onChangeShape(nextShape);
+      tabRefs.current[nextIdx]?.focus();
+    },
+    [onChangeShape]
+  );
 
   const focusCell = useCallback((row: number, col: number) => {
     const idx = row * 4 + col;
@@ -79,16 +97,21 @@ export const CardGrid = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <div className="segmented" role="tablist" aria-label="Card shape filter">
-        {SHAPES.map((shape) => {
+        {SHAPES.map((shape, idx) => {
           const active = shape === activeShape;
           return (
             <button
               key={shape}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
               aria-label={SHAPE_LABELS[shape]}
               className={active ? 'active' : undefined}
+              onKeyDown={(e) => handleShapeTabKeyDown(idx, e)}
               onClick={() => onChangeShape(shape)}
               style={{
                 minHeight: '44px',

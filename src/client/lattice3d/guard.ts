@@ -1,12 +1,23 @@
 export class FrameTimeGuard {
   private readonly samples: { ts: number; dt: number }[] = [];
   private tripped = false;
+  private startTs: number | null = null;
+  private framesSeen = 0;
   private readonly thresholdMs: number;
   private readonly windowMs: number;
+  private readonly warmupMs: number;
+  private readonly warmupFrames: number;
 
-  constructor(thresholdMs = 40, windowMs = 2000) {
+  constructor(
+    thresholdMs = 40,
+    windowMs = 2000,
+    warmupMs = 600,
+    warmupFrames = 8
+  ) {
     this.thresholdMs = thresholdMs;
     this.windowMs = windowMs;
+    this.warmupMs = warmupMs;
+    this.warmupFrames = warmupFrames;
   }
 
   isTripped(): boolean {
@@ -15,6 +26,16 @@ export class FrameTimeGuard {
 
   record(frameTimeMs: number, nowMs: number): boolean {
     if (this.tripped) return true;
+    this.framesSeen++;
+    if (this.startTs === null) {
+      this.startTs = nowMs;
+    }
+    if (
+      this.framesSeen <= this.warmupFrames ||
+      nowMs - this.startTs < this.warmupMs
+    ) {
+      return false;
+    }
     this.samples.push({ ts: nowMs, dt: frameTimeMs });
 
     const cutoff = nowMs - this.windowMs;
@@ -48,7 +69,20 @@ export function computeTargetDpr(): number {
     (typeof nav.hardwareConcurrency === 'number' &&
       nav.hardwareConcurrency <= 4);
   const raw = window.devicePixelRatio || 1;
-  return Math.min(raw, lowEnd ? 1.5 : 2);
+  return Math.min(raw, lowEnd ? 1.25 : 1.5);
+}
+
+export type LatticeQueryOverride = '2d' | '3d' | null;
+
+export function getLatticeQueryOverride(): LatticeQueryOverride {
+  if (typeof window === 'undefined') return null;
+  const flag = new URLSearchParams(window.location.search).get('lattice');
+  if (flag === '2d' || flag === '3d') return flag;
+  return null;
+}
+
+export function logLatticeFallback(reason: string): void {
+  console.info('[TRAPDOOR Lattice] 2D fallback active:', reason);
 }
 
 export function isWebGLAvailable(): boolean {

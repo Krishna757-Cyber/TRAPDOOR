@@ -5,12 +5,13 @@ import {
   evalRule,
   type Puzzle,
 } from '../../src/shared';
-import { getBundledBank } from '../../src/server/core/bank';
+import { getBundledBank, selectCalendarPuzzle } from '../../src/server/core/bank';
 import type {
   AtlasData,
   ExperimentData,
   InitData,
   PracticeStartData,
+  PracticeSummary,
   ProfileData,
   ResultsData,
   ShareCommentData,
@@ -332,35 +333,45 @@ describe('Phase 2 authoritative server', () => {
     const { app, ctx } = makeTestHarness();
     const puzzle = puzzleById('pz-002');
 
-    // Practice replay does not affect leaderboard or official attempt
-    const prStartRes = await app.request('/api/practice/start', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestId: 'pr1', puzzleId: 'pz-001' }),
-    });
-    const prStart = (await prStartRes.json()) as {
+    // Anonymous practice list is empty; unfinished signed-in practice list is empty
+    ctx.userId = undefined;
+    ctx.username = undefined;
+    const anonList = (await (await app.request('/api/practice/list')).json()) as {
       ok: true;
-      data: PracticeStartData;
+      data: PracticeSummary[];
     };
-    const p1 = puzzleById('pz-001');
-    const prSolve = await app.request('/api/theory', {
+    expect(anonList.data).toEqual([]);
+
+    ctx.userId = 't2_alice';
+    ctx.username = 'alice';
+    const preFinishList = (await (
+      await app.request('/api/practice/list')
+    ).json()) as { ok: true; data: PracticeSummary[] };
+    expect(preFinishList.data).toEqual([]);
+
+    // Unfinished puzzle (both off-day pz-001 and today's pz-002) returns 403 NOT_FINISHED
+    const blockedOther = await app.request('/api/practice/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        requestId: 'pr-th',
-        practiceId: prStart.data.practiceId,
-        rule: p1.rule,
-      }),
+      body: JSON.stringify({ requestId: 'pr-unfin-1', puzzleId: 'pz-001' }),
     });
-    expect(prSolve.status).toBe(200);
-    // Official game is still 'new'
+    expect(blockedOther.status).toBe(403);
+    const blockedOtherBody = (await blockedOther.json()) as {
+      ok: false;
+      error: { code: string; message: string };
+    };
+    expect(blockedOtherBody.error.code).toBe('NOT_FINISHED');
+    expect(blockedOtherBody.error.message).toBe(
+      'Finish this machine first to replay it.'
+    );
+
+    // Official attempt jams after 3 wrong tries
     const initCheck = (await (await app.request('/api/init')).json()) as {
       ok: true;
       data: InitData;
     };
     expect(initCheck.data.state).toBe('new');
 
-    // Official attempt jams after 3 wrong tries
     await app.request('/api/hypothesis', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -385,6 +396,27 @@ describe('Phase 2 authoritative server', () => {
       else expect(body.data.status).toBe('jammed');
     }
 
+    // Finished puzzle now appears alone in GET /api/practice/list
+    const afterFinishList = (await (
+      await app.request('/api/practice/list')
+    ).json()) as { ok: true; data: PracticeSummary[] };
+    expect(afterFinishList.data).toEqual([
+      {
+        id: 'pz-002',
+        dayNumber: 2,
+        tier: puzzle.tier,
+        trapKind: puzzle.trapKind,
+      },
+    ]);
+
+    // Practice replay on finished puzzle succeeds and does not alter stats/leaderboard/streaks/badges
+    const prePracticeResults = (await (
+      await app.request('/api/results')
+    ).json()) as { ok: true; data: ResultsData };
+    const prePracticeProfile = (await (
+      await app.request('/api/profile')
+    ).json()) as { ok: true; data: ProfileData };
+
     // Hide me removes user from leaderboard, and unhiding restores them
     await app.request('/api/settings', {
       method: 'POST',
@@ -407,12 +439,13 @@ describe('Phase 2 authoritative server', () => {
     expect(resultsAfterUnhide.data.leaderboard).toHaveLength(1);
     expect(resultsAfterUnhide.data.leaderboard[0]?.username).toBe('alice');
 
-    // Practice session supports locking a hypothesis and breaking it for +15 bonus
+    // Practice session supports locking a hypothesis, breaking it, and solving without affecting official stats
     const prLockStartRes = await app.request('/api/practice/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestId: 'pr-lock-start', puzzleId: 'pz-001' }),
+      body: JSON.stringify({ requestId: 'pr-lock-start', puzzleId: 'pz-002' }),
     });
+    expect(prLockStartRes.status).toBe(200);
     const prLockStart = (await prLockStartRes.json()) as {
       ok: true;
       data: PracticeStartData;
@@ -429,11 +462,11 @@ describe('Phase 2 authoritative server', () => {
     });
     const prCounterCard = ALL_CARDS.find(
       (c) =>
-        !p1.starterIds.includes(c.id) &&
+        !puzzle.starterIds.includes(c.id) &&
         doesExperimentBreakGuess(
           prGuess,
           c.id,
-          evalRule(p1.rule, c) ? 'accept' : 'reject'
+          evalRule(puzzle.rule, c) ? 'accept' : 'reject'
         )
     )!;
     const prExpRes = await app.request('/api/experiment', {
@@ -453,6 +486,36 @@ describe('Phase 2 authoritative server', () => {
     };
     expect(prExp.data.counterexample).toBe(true);
 
+    const prSolveRes = await app.request('/api/theory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requestId: 'pr-solve-after',
+        practiceId: prLockStart.data.practiceId,
+        rule: puzzle.rule,
+      }),
+    });
+    expect(prSolveRes.status).toBe(200);
+
+    const postPracticeResults = (await (
+      await app.request('/api/results')
+    ).json()) as { ok: true; data: ResultsData };
+    const postPracticeProfile = (await (
+      await app.request('/api/profile')
+    ).json()) as { ok: true; data: ProfileData };
+    expect(postPracticeResults.data.leaderboard).toEqual(
+      prePracticeResults.data.leaderboard
+    );
+    expect(postPracticeResults.data.earlyTally).toEqual(
+      prePracticeResults.data.earlyTally
+    );
+    expect(postPracticeResults.data.me).toEqual(prePracticeResults.data.me);
+    expect(postPracticeProfile.data.solves).toBe(prePracticeProfile.data.solves);
+    expect(postPracticeProfile.data.streak).toBe(prePracticeProfile.data.streak);
+    expect(postPracticeProfile.data.badges).toEqual(
+      prePracticeProfile.data.badges
+    );
+
     // Reset deletes player's progress
     ctx.userId = 't2_alice';
     const resetRes = await app.request('/api/reset', {
@@ -466,6 +529,39 @@ describe('Phase 2 authoritative server', () => {
       data: InitData;
     };
     expect(afterReset.data.state).toBe('new');
+  });
+
+  it('prevents leaking the live rule across six practice attempts while unfinished', async () => {
+    const { app } = makeTestHarness();
+    const live = puzzleById('pz-002');
+    const future = puzzleById('pz-030');
+
+    for (let s = 0; s < 6; s++) {
+      const targetId = s % 2 === 0 ? live.id : future.id;
+      const attempt = await app.request('/api/practice/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId: `pr-leak-${s}`,
+          puzzleId: targetId,
+        }),
+      });
+      expect(attempt.status).toBe(403);
+      const body = (await attempt.json()) as {
+        ok: false;
+        error: { code: string; message: string };
+      };
+      expect(body.ok).toBe(false);
+      expect(body.error.code).toBe('NOT_FINISHED');
+      expect(body.error.message).toBe('Finish this machine first to replay it.');
+      expect(JSON.stringify(body)).not.toContain('practiceId');
+    }
+
+    const listRes = (await (await app.request('/api/practice/list')).json()) as {
+      ok: true;
+      data: PracticeSummary[];
+    };
+    expect(listRes.data).toEqual([]);
   });
 
   it('handles cron daily-post idempotently, seed-demo menu, and onAppInstall without spoilers', async () => {
@@ -491,7 +587,7 @@ describe('Phase 2 authoritative server', () => {
     expect(cronRes.status).toBe(200);
     expect(createdPosts).toHaveLength(1);
 
-    // Seed demo posts creates 4 posts
+    // Seed demo posts creates 4 posts in T1, T2, T3(par<=4), T5(par<=4) order with real number/weekday titles
     const seedRes = await app.request('/internal/menu/seed-demo', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -499,6 +595,31 @@ describe('Phase 2 authoritative server', () => {
     });
     expect(seedRes.status).toBe(200);
     expect(createdPosts).toHaveLength(5);
+    const seeded = createdPosts.slice(1).map((cp) => {
+      const pd = cp.postData as { puzzleId: string; dayNumber: number; weekday: string };
+      return {
+        title: cp.title,
+        dayNumber: pd.dayNumber,
+        weekday: pd.weekday,
+        puzzle: puzzleById(pd.puzzleId),
+      };
+    });
+    expect(seeded.map((s) => s.puzzle.tier)).toEqual([1, 2, 3, 5]);
+    expect(seeded[2]!.puzzle.parSteps).toBeLessThanOrEqual(4);
+    expect(seeded[3]!.puzzle.parSteps).toBeLessThanOrEqual(4);
+    for (const s of seeded) {
+      expect(s.title).toBe(
+        `TRAPDOOR #${String(s.dayNumber).padStart(3, '0')} · ${s.weekday}`
+      );
+    }
+
+    // Launch-week Saturday and Sunday pick lowest-par Tier 5 puzzles first
+    const launchSat = selectCalendarPuzzle(new Date(Date.UTC(2026, 11, 5)), 6);
+    const launchSun = selectCalendarPuzzle(new Date(Date.UTC(2026, 11, 6)), 7);
+    expect(launchSat.tier).toBe(5);
+    expect(launchSat.parSteps).toBeLessThanOrEqual(4);
+    expect(launchSun.tier).toBe(5);
+    expect(launchSun.parSteps).toBeLessThanOrEqual(4);
   });
 
   it('enforces 30/min mutating rate limit per user', async () => {
@@ -765,5 +886,24 @@ describe('Phase 2 authoritative server', () => {
     expect(menuRes.status).toBe(200);
     const menuJson = (await menuRes.json()) as { navigateTo?: string };
     expect(menuJson.navigateTo).toBe('https://reddit.com/r/trapdoor_test/comments/xyz789');
+
+    // 7. subscribeToCurrentSubreddit refusal returns friendly fallback without throwing
+    platform.reddit.subscribeToCurrentSubreddit = vi.fn(async () => {
+      throw new Error('User action denied while unpublished');
+    });
+    const subFallback = await app.request('/api/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'sub-fail' }),
+    });
+    expect(subFallback.status).toBe(200);
+    const subJson = (await subFallback.json()) as {
+      ok: true;
+      data: { subscribed: boolean; message: string };
+    };
+    expect(subJson.data).toEqual({
+      subscribed: false,
+      message: 'Join directly from the subreddit banner.',
+    });
   });
 });

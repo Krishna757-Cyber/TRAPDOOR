@@ -296,7 +296,8 @@ export const createApiRouter = (platform: ServerPlatform): Hono => {
 
   api.get('/practice/list', async (c) => {
     try {
-      const list = listPracticeSummaries();
+      const identity = await resolveIdentity(platform);
+      const list = await listPracticeSummaries(platform, identity);
       return c.json<ApiResult<typeof list>>({ ok: true, data: list });
     } catch (err) {
       return handleCaughtError(c, 'GET /api/practice/list', err);

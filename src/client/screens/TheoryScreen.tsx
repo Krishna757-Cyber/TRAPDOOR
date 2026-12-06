@@ -105,7 +105,7 @@ export const TheoryScreen = ({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '6px',
         flex: 1,
         minHeight: 0,
       }}
@@ -113,38 +113,59 @@ export const TheoryScreen = ({
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           justifyContent: 'space-between',
           gap: '8px',
+          flexShrink: 0,
+          paddingBottom: '2px',
         }}
       >
-        <span className="mono-label chip-pill lit">
-          Logic Patchboard · Tier {tier}
-        </span>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: '4px',
+            minWidth: 0,
+          }}
+        >
+          <span
+            className="mono-label chip-pill lit"
+            style={{ whiteSpace: 'nowrap' }}
+          >
+            Patchboard · Tier {tier}
+          </span>
+          {guessLabelText && (
+            <span
+              className="mono-label"
+              style={{
+                fontSize: '0.6875rem',
+                color: brokeGuess ? 'var(--accept-fg)' : 'var(--muted)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Guess: {guessLabelText}
+              {brokeGuess ? ' (broken)' : ''}
+            </span>
+          )}
+        </div>
         {tokensLeft > 0 && (
           <button
             type="button"
             className="brass-btn ghost sm"
-            style={{ minHeight: '34px', padding: '0 10px', fontSize: '0.8125rem' }}
+            style={{
+              minHeight: '34px',
+              padding: '0 10px',
+              fontSize: '0.8125rem',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
             onClick={onBackToInvestigate}
           >
             ← Back to cards ({tokensLeft} left)
           </button>
         )}
       </div>
-
-      {guessLabelText && (
-        <div
-          className="mono-label"
-          style={{
-            fontSize: '0.6875rem',
-            color: brokeGuess ? 'var(--accept-fg)' : 'var(--muted)',
-          }}
-        >
-          First guess: {guessLabelText}
-          {brokeGuess ? ' (disproved)' : ''}
-        </div>
-      )}
 
       <EvidenceStrip
         starterIds={starterIds}

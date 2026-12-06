@@ -22,6 +22,7 @@ import {
   evalAtom,
   evalRule,
   generatePuzzleBank,
+  hypothesisOptionsForStarters,
   idOf,
   maskOf,
   notRule,
@@ -160,6 +161,20 @@ describe('Phase 1 pure core engine', () => {
       });
       expect(greedy.solved).toBe(true);
       expect(greedy.steps).toBeLessThanOrEqual(puzzle.tier === 5 ? 7 : 6);
+
+      if (puzzle.tier === 1) {
+        expect(
+          puzzle.hypothesisOptions.some(
+            (a) => maskOf(atomRule(a)) === maskOf(puzzle.rule)
+          )
+        ).toBe(true);
+      } else {
+        expect(
+          puzzle.hypothesisOptions.some(
+            (a) => maskOf(atomRule(a)) === maskOf(puzzle.rule)
+          )
+        ).toBe(false);
+      }
 
       if (puzzle.trapKind === 'underfit' || puzzle.trapKind === 'double') {
         const confirm = confirmOnlyOutcome({
@@ -333,6 +348,7 @@ describe('Phase 1 pure core engine', () => {
     const monToSun = [1, 2, 3, 4, 5, 6, 0].map((idx) => WEEKLY_CALENDAR[idx]!);
     expect(WEEKLY_CALENDAR).toHaveLength(7);
 
+    const t1TruthPositions: number[] = [];
     for (let i = 0; i < bank.length; i++) {
       const p = bank[i]!;
       const expectedSlot = monToSun[i % 7]!;
@@ -340,7 +356,51 @@ describe('Phase 1 pure core engine', () => {
       expect(p.trapKind, `${p.id} trapKind mismatch`).toBe(expectedSlot.trapKind);
       const check = validatePuzzle(p);
       expect(check.valid, `${p.id}: ${check.errors.join(', ')}`).toBe(true);
+      const parCap =
+        p.tier === 1
+          ? 2
+          : p.tier === 2
+            ? 3
+            : p.tier <= 4
+              ? 4
+              : p.trapKind === 'double'
+                ? 5
+                : 4;
+      expect(p.parSteps, `${p.id} exceeds par cap ${parCap}`).toBeLessThanOrEqual(
+        parCap
+      );
+      if (p.tier === 1) {
+        const truthIdx = p.hypothesisOptions.findIndex(
+          (a) => maskOf(atomRule(a)) === maskOf(p.rule)
+        );
+        expect(truthIdx).toBeGreaterThanOrEqual(0);
+        t1TruthPositions.push(truthIdx);
+      }
     }
+    // Deterministic hash order ensures the true chip is not always index 0 on Tier 1
+    expect(new Set(t1TruthPositions).size).toBeGreaterThan(1);
+
+    // Validator rejects Tier 1 puzzles missing truth and Tier >= 2 puzzles containing truth
+    const sampleT1 = bank.find((p) => p.tier === 1)!;
+    const t1NoTruth = {
+      ...sampleT1,
+      hypothesisOptions: sampleT1.hypothesisOptions.filter(
+        (a) => maskOf(atomRule(a)) !== maskOf(sampleT1.rule)
+      ),
+    };
+    expect(validatePuzzle(t1NoTruth).valid).toBe(false);
+
+    const t1DeterminismA = hypothesisOptionsForStarters(
+      sampleT1.starterIds,
+      maskOf(sampleT1.rule),
+      { tier: 1, puzzleId: sampleT1.id }
+    );
+    const t1DeterminismB = hypothesisOptionsForStarters(
+      sampleT1.starterIds,
+      maskOf(sampleT1.rule),
+      { tier: 1, puzzleId: sampleT1.id }
+    );
+    expect(t1DeterminismA).toEqual(t1DeterminismB);
 
     // Verify every day 0..6 in a week resolves to compatible puzzles in bank
     for (let dayOffset = 0; dayOffset < 7; dayOffset++) {

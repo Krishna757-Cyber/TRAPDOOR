@@ -67,6 +67,37 @@ export const AtlasScreen = ({
     return atlas.beacons.filter((b) => b.cardId === selectedNode);
   }, [atlas, selectedNode]);
 
+  const atlasMetrics = useMemo(() => {
+    if (!atlas) {
+      return { testedCards: 0, totalProbes: 0, topCard: null as CardId | null };
+    }
+    let testedCards = 0;
+    let totalProbes = 0;
+    let topCard: CardId | null = null;
+    let maxCount = 0;
+    for (let id = 0; id < 48; id++) {
+      const cnt = atlas.tested[id] ?? 0;
+      if (cnt > 0) testedCards++;
+      totalProbes += cnt;
+      if (cnt > maxCount) {
+        maxCount = cnt;
+        topCard = id;
+      }
+    }
+    return { testedCards, totalProbes, topCard };
+  }, [atlas]);
+
+  const featuredNode: CardId =
+    selectedNode ??
+    experiments.find((e) => e.counterexample)?.cardId ??
+    atlasMetrics.topCard ??
+    reveal.acceptedIds[0] ??
+    0;
+  const featuredBeacons = useMemo(
+    () => (atlas ? atlas.beacons.filter((b) => b.cardId === featuredNode) : []),
+    [atlas, featuredNode]
+  );
+
   return (
     <div
       style={{
@@ -114,47 +145,59 @@ export const AtlasScreen = ({
       {atlas && (
         <>
           <div
+            className="panel"
             style={{
+              padding: '10px 12px',
               display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px',
-              alignItems: 'center',
-              justifyContent: 'space-between',
+              flexDirection: 'column',
+              gap: '8px',
             }}
           >
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              <span className="mono-label chip-pill" style={{ padding: '4px 8px' }}>
-                Size: Tested count
-              </span>
-              <span
-                className="mono-label chip-pill lit"
-                style={{ padding: '4px 8px' }}
-              >
-                Ring: Counterexample
-              </span>
-              {compareCrowd && experiments.length > 1 && (
-                <span className="mono-label chip-pill" style={{ padding: '4px 8px' }}>
-                  Line: Your trail
-                </span>
-              )}
-            </div>
-            <label
+            <div
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
+                display: 'flex',
+                flexWrap: 'wrap',
                 gap: '6px',
-                fontSize: '0.8125rem',
-                cursor: 'pointer',
+                alignItems: 'center',
+                justifyContent: 'space-between',
               }}
             >
-              <input
-                type="checkbox"
-                checked={compareCrowd}
-                onChange={(e) => setCompareCrowd(e.target.checked)}
-                style={{ accentColor: '#D9B565' }}
-              />
-              <span>{t('atlas.compare')}</span>
-            </label>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span className="mono-label chip-pill" style={{ padding: '3px 8px', color: 'var(--accept-fg)' }}>
+                  ● Accepted
+                </span>
+                <span className="mono-label chip-pill" style={{ padding: '3px 8px', color: 'var(--reject-fg)' }}>
+                  ● Rejected
+                </span>
+                <span className="mono-label chip-pill lit" style={{ padding: '3px 8px' }}>
+                  Ring: Break
+                </span>
+                <span className="mono-label chip-pill" style={{ padding: '3px 8px' }}>
+                  Size: Tests
+                </span>
+              </div>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.8125rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={compareCrowd}
+                  onChange={(e) => setCompareCrowd(e.target.checked)}
+                  style={{ accentColor: '#D9B565' }}
+                />
+                <span>{t('atlas.compare')}</span>
+              </label>
+            </div>
+            <div className="mono-label" style={{ fontSize: '0.6875rem', color: 'var(--muted)' }}>
+              {atlasMetrics.testedCards}/48 cards probed · {atlasMetrics.totalProbes} total tests
+              {atlasMetrics.topCard !== null ? ` · Hotspot: ${cardName(atlasMetrics.topCard)}` : ''}
+            </div>
           </div>
 
           <LatticeView
@@ -169,8 +212,41 @@ export const AtlasScreen = ({
               compareCrowd ? experiments.map((e) => e.cardId) : undefined
             }
             onSelectNode={setSelectedNode}
-            height="310px"
+            height="350px"
           />
+
+          <div
+            className="panel"
+            style={{
+              padding: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+            }}
+          >
+            <CardTile
+              id={featuredNode}
+              size="slot"
+              state={acceptedSet.has(featuredNode) ? 'accepted' : 'rejected'}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
+              <div className="mono-label" style={{ color: 'var(--brass-300)' }}>
+                {selectedNode !== null ? 'Selected specimen' : 'Spotlight node'} · {cardName(featuredNode)}
+              </div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--paper-200)' }}>
+                {t('atlas.nodeSummary', {
+                  tested: atlas.tested[featuredNode] ?? 0,
+                  pct: Math.round((atlas.acceptedShare[featuredNode] ?? 0) * 100),
+                  counter: atlas.firstCounter[featuredNode] ?? 0,
+                })}
+              </div>
+              {featuredBeacons.length > 0 && (
+                <div style={{ fontSize: '0.75rem', color: 'var(--lamp-200)' }}>
+                  Beacons: {featuredBeacons.map((b) => b.username).join(', ')}
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="panel" style={{ padding: '12px' }}>
             <div

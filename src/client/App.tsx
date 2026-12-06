@@ -12,6 +12,7 @@ import {
 } from '../shared/api';
 import { GearIcon, KeyIcon, SpeakerIcon } from './components/Icons';
 import { PracticeSheet } from './components/PracticeSheet';
+import trapdoorLogoUrl from '../assets/trapdoor-logo.webp';
 import { ProfileSheet } from './components/ProfileSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { useAnnounce, useReducedMotion, useSound } from './hooks/useGameHooks';
@@ -334,7 +335,6 @@ export const App = () => {
 
   const handleOpenPractice = async () => {
     setPracticeOpen(true);
-    if (practiceList.length > 0) return;
     setLoadingPractice(true);
     setPracticeError(null);
     try {
@@ -379,6 +379,7 @@ export const App = () => {
   const handleResetProgress = async () => {
     await apiClient.resetProgress();
     setSettingsOpen(false);
+    setPracticeList([]);
     setResults(null);
     setAtlas(null);
     setPhase('loading');
@@ -402,13 +403,13 @@ export const App = () => {
 
       <header className="header-bar">
         <div className="brand-group">
-          <span className="brand-seal" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-              <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
-              <circle cx="8" cy="8" r="2" fill="currentColor" />
-            </svg>
-          </span>
-          <span className="brand-wordmark">{t('app.name')}</span>
+          <img
+            src={trapdoorLogoUrl}
+            alt={t('app.name')}
+            className="brand-logo"
+            width={720}
+            height={266}
+          />
           {run?.practiceId ? (
             <span
               className="mono-label"
@@ -471,7 +472,15 @@ export const App = () => {
         </div>
       </header>
 
-      {phase === 'loading' && (
+      <main
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          minHeight: 0,
+        }}
+      >
+        {phase === 'loading' && (
         <div
           style={{
             flex: 1,
@@ -654,6 +663,7 @@ export const App = () => {
           onClose={() => setPhase('results')}
         />
       )}
+      </main>
 
       <ProfileSheet
         open={profileOpen}
@@ -687,9 +697,6 @@ export const App = () => {
         open={practiceOpen}
         onClose={() => setPracticeOpen(false)}
         puzzles={practiceList}
-        lockedPuzzleId={
-          initData && initData.state !== 'finished' ? initData.puzzleId : undefined
-        }
         loading={loadingPractice}
         error={practiceError}
         onSelectPuzzle={(pid) => {

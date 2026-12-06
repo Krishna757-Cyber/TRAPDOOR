@@ -9,7 +9,6 @@
     "local": "npm run build && tsx scripts/local-server.ts",
     "build": "vite build",
     "deploy": "npm run test:types && npm run lint && devvit upload",
-    "launch": "npm run deploy && devvit publish",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\"",
     "prettier": "prettier --write .",
     "login": "devvit login",
@@ -18,7 +17,7 @@
     "test:unit": "vitest run",
     "bank": "tsx scripts/gen-bank.ts",
     "budgets": "tsx scripts/check-budgets.ts",
-    "check": "npm run test:types && npm run lint && npm test && npm run build && npm run budgets"
+    "check": "npm run test:types && npm run lint && npm test && npm run build && npm run budgets && tsx scripts/audit-bank.ts"
   },
   "engines": {
     "node": ">=24.0.0"

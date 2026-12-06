@@ -899,19 +899,16 @@ export async function startPracticeSession(opts: {
     throw new AppError(404, 'NOT_FOUND', 'Practice puzzle not found.');
   }
 
-  const active = await resolvePostPuzzle(opts.platform);
-  if (puzzle.id === active.puzzle.id) {
-    const official = await loadStoredAttempt(
-      opts.platform,
-      keys.player(active.puzzle.id, opts.identity.userId)
+  const official = await loadStoredAttempt(
+    opts.platform,
+    keys.player(puzzle.id, opts.identity.userId)
+  );
+  if (!official || official.status !== 'finished') {
+    throw new AppError(
+      403,
+      'NOT_FINISHED',
+      'Finish this machine first to replay it.'
     );
-    if (!official || official.status !== 'finished') {
-      throw new AppError(
-        403,
-        'NOT_FINISHED',
-        'Finish today’s official machine before practicing on it.'
-      );
-    }
   }
 
   const practiceId = `pr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -935,13 +932,58 @@ export async function startPracticeSession(opts: {
   };
 }
 
-export function listPracticeSummaries(): PracticeSummary[] {
-  return getBundledBank().map((p, idx) => ({
-    id: p.id,
-    dayNumber: idx + 1,
-    tier: p.tier,
-    trapKind: p.trapKind,
-  }));
+export async function listPracticeSummaries(
+  platform: ServerPlatform,
+  identity: Identity
+): Promise<PracticeSummary[]> {
+  if (identity.kind !== 'user') return [];
+  const playedIds = await platform.redis.hKeys(
+    keys.playerIndex(identity.userId)
+  );
+  if (playedIds.length === 0) return [];
+
+  const finishedIds = new Set<string>();
+  await Promise.all(
+    playedIds.map(async (pid) => {
+      const attempt = await loadStoredAttempt(
+        platform,
+        keys.player(pid, identity.userId)
+      );
+      if (attempt?.status === 'finished') {
+        finishedIds.add(pid);
+      }
+    })
+  );
+  if (finishedIds.size === 0) return [];
+
+  const summaries: PracticeSummary[] = [];
+  getBundledBank().forEach((p, idx) => {
+    if (finishedIds.has(p.id)) {
+      summaries.push({
+        id: p.id,
+        dayNumber: idx + 1,
+        tier: p.tier,
+        trapKind: p.trapKind,
+      });
+      finishedIds.delete(p.id);
+    }
+  });
+
+  for (const pid of finishedIds) {
+    const custom = await loadPuzzleById(platform, pid);
+    if (custom) {
+      const matchNum = /\d+/.exec(pid);
+      const dayNum = matchNum ? Number.parseInt(matchNum[0], 10) : 0;
+      summaries.push({
+        id: custom.id,
+        dayNumber: Number.isFinite(dayNum) ? dayNum : 0,
+        tier: custom.tier,
+        trapKind: custom.trapKind,
+      });
+    }
+  }
+
+  return summaries;
 }
 
 export async function getPlayerProfile(
