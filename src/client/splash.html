@@ -120,24 +120,36 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
-        padding: 8px 14px;
+        gap: 9px;
+        padding: 10px 16px;
         border-radius: 16px;
         background:
-          radial-gradient(75% 75% at 50% 50%, rgba(255, 200, 87, 0.14), transparent 72%),
-          linear-gradient(180deg, #0b1121, #060913);
+          radial-gradient(75% 75% at 50% 50%, rgba(255, 200, 87, 0.16), transparent 72%),
+          linear-gradient(180deg, #0d152a, #060913);
         border: 1.5px solid var(--brass-700);
         box-shadow:
-          inset 0 0 18px rgba(0, 0, 0, 0.8),
-          0 6px 16px rgba(0, 0, 0, 0.45);
+          inset 0 1px 0 rgba(255, 236, 190, 0.22),
+          inset 0 0 20px rgba(0, 0, 0, 0.84),
+          0 8px 18px rgba(0, 0, 0, 0.48);
+      }
+      .stage::before {
+        content: '';
+        position: absolute;
+        width: 136px;
+        height: 136px;
+        border-radius: 50%;
+        border: 1px dashed rgba(233, 206, 143, 0.18);
+        pointer-events: none;
       }
       .mini-card {
+        position: relative;
+        z-index: 1;
         width: 38px;
         height: 52px;
-        border-radius: 6px;
-        background: #efe6d0;
-        border: 1.5px solid #ffc857;
-        box-shadow: 0 0 10px rgba(255, 200, 87, 0.35);
+        border-radius: 7px;
+        background: linear-gradient(180deg, #f7f0dd, #e8dcc2);
+        border: 1.5px solid #34d399;
+        box-shadow: 0 0 10px rgba(52, 211, 153, 0.3);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -199,18 +211,26 @@
       .cta {
         width: 100%;
         min-height: 48px;
-        border: 1px solid rgba(255, 236, 190, 0.4);
+        border: 1px solid rgba(255, 236, 190, 0.48);
         border-radius: 14px;
-        background: linear-gradient(160deg, var(--brass-300), var(--brass-500) 60%, #b18634);
+        background: linear-gradient(160deg, var(--brass-300), var(--brass-500) 60%, #ad802e);
         box-shadow:
-          inset 0 1px 0 rgba(255, 236, 190, 0.55),
-          inset 0 -2px 0 rgba(0, 0, 0, 0.25),
-          0 6px 16px rgba(0, 0, 0, 0.45);
+          inset 0 1px 0 rgba(255, 236, 190, 0.6),
+          inset 0 -2px 0 rgba(0, 0, 0, 0.28),
+          0 6px 16px rgba(0, 0, 0, 0.48);
         color: var(--ink-950);
         font-family: inherit;
         font-size: 15px;
         font-weight: 600;
         cursor: pointer;
+        transition: transform 140ms ease, filter 140ms ease;
+      }
+      .cta:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+      }
+      .cta:active {
+        transform: scale(0.985);
       }
       .cta:focus-visible {
         outline: none;
@@ -254,7 +274,7 @@
       </div>
 
       <div class="facts">
-        <span class="fact-pill" id="countdown-pill">--:--:--</span>
+        <span class="fact-pill" id="countdown-pill">Resets --:--:--</span>
         <span class="fact-pill" id="investigators-pill">Be among the first</span>
         <span class="fact-pill" id="tier-pill" aria-label="Difficulty">
           <span>Tier</span>

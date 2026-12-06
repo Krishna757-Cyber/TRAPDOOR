@@ -39,7 +39,11 @@ function makeTestHarness() {
   };
 
   const createdPosts: Array<{ title: string; postData?: unknown }> = [];
-  const createdComments: Array<{ id: string; text: string }> = [];
+  const createdComments: Array<{
+    id: string;
+    text: string;
+    runAs?: 'USER' | 'APP' | undefined;
+  }> = [];
 
   const platform: ServerPlatform = {
     get context() {
@@ -58,7 +62,11 @@ function makeTestHarness() {
         return { id: `t3_post_${createdPosts.length}` };
       }),
       submitComment: vi.fn(async (opts) => {
-        createdComments.push({ id: opts.id, text: opts.text });
+        createdComments.push({
+          id: opts.id,
+          text: opts.text,
+          runAs: opts.runAs,
+        });
         return {
           id: `t1_comment_${createdComments.length}`,
           distinguish: vi.fn(async () => undefined),
@@ -282,6 +290,8 @@ describe('Phase 2 authoritative server', () => {
     expect(profileBody.data.solves).toBe(1);
     expect(profileBody.data.badges).toContain('sharp_mind');
 
+    // Check User Actions runAs='USER' and sticky parent comment reply when sticky exists
+    await makeTestHarness(); // untouched smoke check
     const shareRes = await app.request('/api/share-comment', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -293,6 +303,7 @@ describe('Phase 2 authoritative server', () => {
     };
     expect(shareBody.data.posted).toBe(true);
     expect(createdComments).toHaveLength(1);
+    expect(createdComments[0]?.runAs).toBe('USER');
     expect(createdComments[0]?.text).not.toContain(puzzle.editorial);
 
     // Duplicate comment share is blocked cleanly
@@ -506,5 +517,253 @@ describe('Phase 2 authoritative server', () => {
       body: JSON.stringify({ requestId: 'rl-31', sound: false }),
     });
     expect(overLimit.status).toBe(429);
+  });
+
+  it('recovers daily-post lock after failure, replies to sticky comment as USER, and computes Collective Mind stats', async () => {
+    const { app, redis, ctx, platform, createdComments } = makeTestHarness();
+
+    // Simulate transient post failure during first daily-post cron -> lock must release
+    const origSubmitPost = platform.reddit.submitCustomPost;
+    let calls = 0;
+    platform.reddit.submitCustomPost = vi.fn(async (opts) => {
+      calls++;
+      if (calls === 1) throw new Error('Simulated Reddit timeout');
+      return origSubmitPost(opts);
+    });
+
+    const firstCron = await app.request('/internal/cron/daily-post', {
+      method: 'POST',
+    });
+    expect(firstCron.status).toBe(500);
+
+    // Second cron run recovers and creates post + sticky comment cleanly
+    const secondCron = await app.request('/internal/cron/daily-post', {
+      method: 'POST',
+    });
+    expect(secondCron.status).toBe(200);
+    expect(createdComments).toHaveLength(1);
+    expect(createdComments[0]?.runAs).toBe('APP');
+
+    // Player comment share replies to that sticky comment ID (`t1_comment_1`) as USER
+    const postId = await redis.hGet(`day:${new Date().toISOString().slice(0, 10)}`, 'postId');
+    expect(postId).toBeTruthy();
+    ctx.postId = postId;
+
+    // Complete 10 finishers across users to unlock full Collective Mind report
+    const initForPost = (await (await app.request('/api/init')).json()) as {
+      ok: true;
+      data: InitData;
+    };
+    const puz = puzzleById(initForPost.data.puzzleId);
+    const nonStarter = ALL_CARDS.find(
+      (c) => !puz.starterIds.includes(c.id) && !evalRule(puz.rule, c)
+    )!;
+
+    for (let u = 0; u < 10; u++) {
+      ctx.userId = `t2_crowd_u${u}`;
+      ctx.username = `crowd_${u}`;
+      await app.request('/api/hypothesis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId: `h-${u}`,
+          optionId: initForPost.data.hypothesisOptions![0]!.id,
+        }),
+      });
+      await app.request('/api/experiment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId: `e-${u}`,
+          index: 0,
+          cardId: nonStarter.id,
+          prediction: 'accept',
+        }),
+      });
+      await app.request('/api/theory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: `t-${u}`, rule: puz.rule }),
+      });
+    }
+
+    const resData = (await (await app.request('/api/results')).json()) as {
+      ok: true;
+      data: ResultsData;
+    };
+    expect(resData.data.community).not.toBeNull();
+    expect(resData.data.community?.finishers).toBe(10);
+    expect(resData.data.community?.avgExperimentsToSolve).toBe(1);
+    expect(resData.data.community?.mostPopularExperiment).toEqual({
+      cardId: nonStarter.id,
+      count: 10,
+    });
+
+    const userShare = await app.request('/api/share-comment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'u-share' }),
+    });
+    const shareOut = (await userShare.json()) as { ok: true; data: ShareCommentData };
+    expect(shareOut.data.posted).toBe(true);
+    const lastComment = createdComments[createdComments.length - 1];
+    expect(lastComment?.id).toBe('t1_comment_1');
+    expect(lastComment?.runAs).toBe('USER');
+  });
+
+  it('expires TTL keys and resets active streak after a missed day while keeping bestStreak', async () => {
+    const { redis, platform, ctx } = makeTestHarness();
+    await redis.set('ttl-test', '1', {
+      nx: true,
+      expiration: new Date(Date.now() - 10),
+    });
+    expect(await redis.get('ttl-test')).toBeUndefined();
+
+    // Missed 2 days resets active current streak while preserving bestStreak
+    const { getStreak } = await import('../../src/server/core/game');
+    const oldDate = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+    await redis.hSet(`streak:${ctx.userId}`, {
+      current: '5',
+      best: '9',
+      lastDay: oldDate,
+    });
+    const streak = await getStreak(platform, ctx.userId);
+    expect(streak.current).toBe(0);
+    expect(streak.best).toBe(9);
+  });
+
+  it('blocks practice on today’s unfinished daily puzzle, enforces concurrency locks, handles Devvit empty-string NX misses, and strips t3_ in post URLs', async () => {
+    const { app, redis, platform, createdPosts, createdComments } = makeTestHarness();
+    const todayPuzzle = puzzleById('pz-002');
+
+    // 1. Practice on today's unfinished daily puzzle is refused (403)
+    const blockedPractice = await app.request('/api/practice/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'pr-block', puzzleId: todayPuzzle.id }),
+    });
+    expect(blockedPractice.status).toBe(403);
+
+    // Lock hypothesis cleanly
+    const init = (await (await app.request('/api/init')).json()) as {
+      ok: true;
+      data: InitData;
+    };
+    await app.request('/api/hypothesis', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requestId: 'hyp-conc',
+        optionId: init.data.hypothesisOptions![0]!.id,
+      }),
+    });
+
+    // 2. Simultaneous experiments at index 0 + parallel /api/init refresh during mutation
+    const nonStarters = ALL_CARDS.filter((c) => !todayPuzzle.starterIds.includes(c.id));
+    const [expA, expB, midInitRes] = await Promise.all([
+      app.request('/api/experiment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId: 'conc-exp-a',
+          index: 0,
+          cardId: nonStarters[0]!.id,
+          prediction: 'accept',
+        }),
+      }),
+      app.request('/api/experiment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId: 'conc-exp-b',
+          index: 0,
+          cardId: nonStarters[1]!.id,
+          prediction: 'reject',
+        }),
+      }),
+      app.request('/api/init'),
+    ]);
+    const expStatuses = [expA.status, expB.status].sort();
+    expect(expStatuses).toEqual([200, 400]);
+    expect(midInitRes.status).toBe(200);
+    const midInit = (await midInitRes.json()) as { ok: true; data: InitData };
+    expect(midInit.data.state).toBe('inProgress');
+    expect(JSON.stringify(midInit)).not.toContain(todayPuzzle.editorial);
+
+    const postExpInit = (await (await app.request('/api/init')).json()) as {
+      ok: true;
+      data: InitData;
+    };
+    expect(postExpInit.data.progress?.experiments).toHaveLength(1);
+    expect(postExpInit.data.progress?.tokensLeft).toBe(7);
+
+    // 3. Simultaneous solving theories commit once without double counting finishers/solves
+    const [thA, thB] = await Promise.all([
+      app.request('/api/theory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: 'conc-th-a', rule: todayPuzzle.rule }),
+      }),
+      app.request('/api/theory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: 'conc-th-b', rule: todayPuzzle.rule }),
+      }),
+    ]);
+    expect([thA.status, thB.status].sort()).toEqual([200, 409]);
+    const profileAfter = (await (await app.request('/api/profile')).json()) as {
+      ok: true;
+      data: ProfileData;
+    };
+    expect(profileAfter.data.solves).toBe(1);
+
+    // Practice on today's puzzle is allowed once finished
+    const unlockedPractice = await app.request('/api/practice/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'pr-allow', puzzleId: todayPuzzle.id }),
+    });
+    expect(unlockedPractice.status).toBe(200);
+
+    // 4. Simultaneous daily-post cron invocations create at most 1 post
+    const [cronA, cronB] = await Promise.all([
+      app.request('/internal/cron/daily-post', { method: 'POST' }),
+      app.request('/internal/cron/daily-post', { method: 'POST' }),
+    ]);
+    expect(cronA.status).toBe(200);
+    expect(cronB.status).toBe(200);
+    expect(createdPosts).toHaveLength(1);
+
+    // 5. Devvit 0.15.4 Redis set(..., { nx: true }) returns "" on NX conflict -> share & lock guard must reject
+    const origSet = redis.set.bind(redis);
+    vi.spyOn(redis, 'set').mockImplementation(async (key, value, opts) => {
+      const res = await origSet(key, value, opts);
+      return res === undefined ? '' : res;
+    });
+
+    const share1 = await app.request('/api/share-comment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'nx-s1' }),
+    });
+    expect(((await share1.json()) as { data: ShareCommentData }).data.posted).toBe(true);
+    const share2 = await app.request('/api/share-comment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'nx-s2' }),
+    });
+    expect(((await share2.json()) as { data: ShareCommentData }).data.posted).toBe(false);
+    expect(createdComments).toHaveLength(2); // 1 sticky + 1 user reply
+
+    // 6. Menu post-create strips t3_ prefix in navigateTo URL
+    platform.reddit.submitCustomPost = vi.fn(async () => ({ id: 't3_xyz789' }));
+    const menuRes = await app.request('/internal/menu/post-create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ location: 'subreddit', targetId: 't5_1' }),
+    });
+    expect(menuRes.status).toBe(200);
+    const menuJson = (await menuRes.json()) as { navigateTo?: string };
+    expect(menuJson.navigateTo).toBe('https://reddit.com/r/trapdoor_test/comments/xyz789');
   });
 });

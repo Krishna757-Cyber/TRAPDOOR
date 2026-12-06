@@ -6,6 +6,7 @@ export const PracticeSheet = ({
   open,
   onClose,
   puzzles,
+  lockedPuzzleId,
   loading,
   error,
   onSelectPuzzle,
@@ -13,6 +14,7 @@ export const PracticeSheet = ({
   open: boolean;
   onClose: () => void;
   puzzles: readonly PracticeSummary[];
+  lockedPuzzleId?: string | undefined;
   loading: boolean;
   error?: string | null | undefined;
   onSelectPuzzle: (puzzleId: string) => void;
@@ -36,30 +38,37 @@ export const PracticeSheet = ({
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {puzzles.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className="panel"
-              onClick={() => onSelectPuzzle(p.id)}
-              style={{
-                padding: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                color: 'var(--paper-50)',
-                cursor: 'pointer',
-                minHeight: '48px',
-              }}
-            >
-              <span className="mono-label" style={{ color: 'var(--brass-300)' }}>
-                #{String(p.dayNumber).padStart(3, '0')} · Tier {p.tier}
-              </span>
-              <span style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
-                {p.trapKind} trap →
-              </span>
-            </button>
-          ))}
+          {puzzles.map((p) => {
+            const isLockedToday = lockedPuzzleId === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                className="panel"
+                disabled={isLockedToday}
+                onClick={() => onSelectPuzzle(p.id)}
+                style={{
+                  padding: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  color: isLockedToday ? 'var(--muted)' : 'var(--paper-50)',
+                  opacity: isLockedToday ? 0.55 : 1,
+                  cursor: isLockedToday ? 'not-allowed' : 'pointer',
+                  minHeight: '48px',
+                }}
+              >
+                <span className="mono-label" style={{ color: 'var(--brass-300)' }}>
+                  #{String(p.dayNumber).padStart(3, '0')} · Tier {p.tier}
+                </span>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
+                  {isLockedToday
+                    ? 'Finish today’s official puzzle first'
+                    : `${p.trapKind} trap →`}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
     </Sheet>

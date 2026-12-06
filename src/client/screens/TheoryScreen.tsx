@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  atomFromId,
+  atomToHypothesisLabel,
   createEmptyBuilderState,
   type BuilderState,
   type CardId,
@@ -17,6 +19,7 @@ import { soundEngine } from '../audio/sound';
 export const TheoryScreen = ({
   tier,
   starterIds,
+  lockedGuess,
   experiments,
   attemptsLeft,
   tokensLeft,
@@ -26,6 +29,7 @@ export const TheoryScreen = ({
 }: {
   tier: Tier;
   starterIds: readonly [CardId, CardId, CardId];
+  lockedGuess?: string | null | undefined;
   experiments: readonly ExperimentRecord[];
   attemptsLeft: number;
   tokensLeft: number;
@@ -88,6 +92,14 @@ export const TheoryScreen = ({
     }
   };
 
+  const guessLabelText = (() => {
+    if (!lockedGuess || lockedGuess === 'none') return null;
+    if (lockedGuess === 'else') return t('guess.else');
+    const atom = atomFromId(lockedGuess);
+    return atom ? atomToHypothesisLabel(atom) : lockedGuess;
+  })();
+  const brokeGuess = experiments.some((e) => e.counterexample);
+
   return (
     <div
       style={{
@@ -106,8 +118,8 @@ export const TheoryScreen = ({
           gap: '8px',
         }}
       >
-        <span className="mono-label" style={{ color: 'var(--brass-300)' }}>
-          Rule Builder · Tier {tier}
+        <span className="mono-label chip-pill lit">
+          Logic Patchboard · Tier {tier}
         </span>
         {tokensLeft > 0 && (
           <button
@@ -120,6 +132,19 @@ export const TheoryScreen = ({
           </button>
         )}
       </div>
+
+      {guessLabelText && (
+        <div
+          className="mono-label"
+          style={{
+            fontSize: '0.6875rem',
+            color: brokeGuess ? 'var(--accept-fg)' : 'var(--muted)',
+          }}
+        >
+          First guess: {guessLabelText}
+          {brokeGuess ? ' (disproved)' : ''}
+        </div>
+      )}
 
       <EvidenceStrip
         starterIds={starterIds}

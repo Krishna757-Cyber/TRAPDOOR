@@ -40,6 +40,9 @@ function checkContrast(): void {
     { name: 'ink-950 on brass-400 (btn)', fg: '#070B16', bg: '#D9B565', min: 4.5 },
     { name: 'iron-500 on ink-800 (UI)', fg: '#6E7CA3', bg: '#131C33', min: 3.0 },
     { name: 'lamp-400 on ink-950 (UI)', fg: '#FFC857', bg: '#070B16', min: 3.0 },
+    { name: 'accept-fg on ink-950', fg: '#34D399', bg: '#070B16', min: 4.5 },
+    { name: 'reject-fg on ink-800', fg: '#E58A8A', bg: '#131C33', min: 4.5 },
+    { name: 'reject-border on ink-950 (UI)', fg: '#B85252', bg: '#070B16', min: 3.0 },
   ];
 
   console.log('\nContrast Audit:');

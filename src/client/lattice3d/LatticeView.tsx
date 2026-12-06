@@ -60,6 +60,7 @@ export const LatticeView = ({
   const [fallbackMode, setFallbackMode] = useState<boolean>(
     () => reducedMotion || !isWebGLAvailable()
   );
+  const [activeAxis, setActiveAxis] = useState<AxisSnap>('threeQuarter');
   const [snapRequest, setSnapRequest] = useState<{
     axis: AxisSnap;
     seq: number;
@@ -70,6 +71,7 @@ export const LatticeView = ({
   }, []);
 
   const triggerSnap = (axis: AxisSnap) => {
+    setActiveAxis(axis);
     setSnapRequest((prev) => ({ axis, seq: (prev?.seq ?? 0) + 1 }));
   };
 
@@ -129,11 +131,22 @@ export const LatticeView = ({
               <button
                 key={btn.axis}
                 type="button"
+                className={activeAxis === btn.axis ? 'active' : undefined}
                 onClick={() => triggerSnap(btn.axis)}
               >
                 {btn.label}
               </button>
             ))}
+          </div>
+          <div
+            className="mono-label"
+            style={{
+              textAlign: 'center',
+              fontSize: '0.625rem',
+              color: 'var(--muted)',
+            }}
+          >
+            Drag to orbit · Scroll or pinch to zoom · Tap any node
           </div>
         </>
       )}

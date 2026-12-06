@@ -92,6 +92,7 @@ export type CardTileProps = {
   size?: CardTileSize | undefined;
   state?: CardTileState | undefined;
   starterDot?: boolean | undefined;
+  counterexampleDot?: boolean | undefined;
   tiltDeg?: number | undefined;
   onClick?: (() => void) | undefined;
   tabIndex?: number | undefined;
@@ -106,6 +107,7 @@ export const CardTile = memo(function CardTile({
   size = 'grid',
   state = 'default',
   starterDot = false,
+  counterexampleDot = false,
   tiltDeg = 0,
   onClick,
   tabIndex,
@@ -126,8 +128,10 @@ export const CardTile = memo(function CardTile({
     state === 'selected'
       ? '#E9CE8F'
       : state === 'accepted'
-        ? '#FFC857'
-        : undefined;
+        ? '#34D399'
+        : state === 'rejected'
+          ? '#B85252'
+          : undefined;
 
   const svg = (
     <svg
@@ -139,6 +143,10 @@ export const CardTile = memo(function CardTile({
       style={tiltDeg !== 0 ? { transform: `rotate(${tiltDeg}deg)` } : undefined}
     >
       <defs>
+        <linearGradient id={`parch-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#F7F0DD" />
+          <stop offset="100%" stopColor="#E6DAC0" />
+        </linearGradient>
         <pattern
           id={`pat-blue-${uid}`}
           width="4"
@@ -183,9 +191,9 @@ export const CardTile = memo(function CardTile({
         width="62"
         height="86"
         rx="9"
-        fill="#EFE6D0"
-        stroke={ringStroke ?? 'rgba(138, 106, 43, 0.4)'}
-        strokeWidth={ringStroke ? 2.4 : 1}
+        fill={`url(#parch-${uid})`}
+        stroke={ringStroke ?? 'rgba(138, 106, 43, 0.48)'}
+        strokeWidth={ringStroke ? 2.4 : 1.1}
       />
       <rect
         x="4"
@@ -194,8 +202,14 @@ export const CardTile = memo(function CardTile({
         height="80"
         rx="6"
         fill="none"
-        stroke="rgba(138, 106, 43, 0.25)"
+        stroke="rgba(138, 106, 43, 0.28)"
         strokeWidth="0.75"
+      />
+      <path
+        d="M6.5 9.5V6.5H9.5M54.5 6.5H57.5V9.5M6.5 78.5V81.5H9.5M54.5 81.5H57.5V78.5"
+        stroke="rgba(138, 106, 43, 0.45)"
+        strokeWidth="0.85"
+        strokeLinecap="round"
       />
 
       {positions.map((pos, idx) => (
@@ -213,10 +227,10 @@ export const CardTile = memo(function CardTile({
           y1="80"
           x2="56"
           y2="8"
-          stroke="#3A4666"
+          stroke="#B85252"
           strokeWidth="2.5"
           strokeLinecap="round"
-          strokeOpacity="0.65"
+          strokeOpacity="0.72"
         />
       )}
     </svg>
@@ -233,12 +247,12 @@ export const CardTile = memo(function CardTile({
           width: size === 'mini' ? '14px' : '18px',
           height: size === 'mini' ? '14px' : '18px',
           borderRadius: '50%',
-          background: '#FFC857',
+          background: '#34D399',
           color: '#070B16',
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          boxShadow: '0 0 8px rgba(255, 200, 87, 0.85)',
+          boxShadow: '0 0 8px rgba(52, 211, 153, 0.75)',
         }}
       >
         <CheckGlyph size={size === 'mini' ? 10 : 12} color="#070B16" />
@@ -253,7 +267,8 @@ export const CardTile = memo(function CardTile({
           width: size === 'mini' ? '14px' : '18px',
           height: size === 'mini' ? '14px' : '18px',
           borderRadius: '50%',
-          background: '#3A4666',
+          background: '#6E262A',
+          border: '1px solid #B85252',
           color: '#F6EFDF',
           display: 'inline-flex',
           alignItems: 'center',
@@ -280,14 +295,43 @@ export const CardTile = memo(function CardTile({
     />
   ) : null;
 
-  const statusText =
+  const counterBadge = counterexampleDot ? (
+    <span
+      aria-hidden="true"
+      title="Counterexample: broke first guess"
+      style={{
+        position: 'absolute',
+        bottom: '2px',
+        right: '2px',
+        width: size === 'mini' ? '13px' : '15px',
+        height: size === 'mini' ? '13px' : '15px',
+        borderRadius: '50%',
+        background: '#FFC857',
+        color: '#070B16',
+        border: '1px solid #070B16',
+        fontFamily: 'var(--font-mono)',
+        fontSize: '9px',
+        fontWeight: 800,
+        lineHeight: 1,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        boxShadow: '0 0 8px rgba(255, 200, 87, 0.85)',
+      }}
+    >
+      !
+    </span>
+  ) : null;
+
+  const statusText = `${
     state === 'accepted'
       ? ', accepted'
       : state === 'rejected'
         ? ', rejected'
         : state === 'selected'
           ? ', selected'
-          : '';
+          : ''
+  }${counterexampleDot ? ', broke first guess' : ''}`;
 
   if (!onClick) {
     return (
@@ -299,6 +343,7 @@ export const CardTile = memo(function CardTile({
         {svg}
         {cornerBadge}
         {starterBadge}
+        {counterBadge}
       </span>
     );
   }
@@ -320,6 +365,7 @@ export const CardTile = memo(function CardTile({
       {svg}
       {cornerBadge}
       {starterBadge}
+      {counterBadge}
     </button>
   );
 });

@@ -222,3 +222,40 @@ export const MapIcon = ({ size = 16 }: { size?: number }) => (
     />
   </svg>
 );
+
+export const LockSealIcon = ({
+  unlocked,
+  size = 18,
+}: {
+  unlocked: boolean;
+  size?: number;
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 20 20"
+    fill="none"
+    aria-hidden="true"
+  >
+    <rect
+      x="4"
+      y="9"
+      width="12"
+      height="9"
+      rx="2.5"
+      stroke="currentColor"
+      strokeWidth="1.7"
+    />
+    <path
+      d={
+        unlocked
+          ? 'M6.5 9V5.8A3.5 3.5 0 0 1 13.5 5.2'
+          : 'M6.5 9V6A3.5 3.5 0 0 1 13.5 6V9'
+      }
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+    />
+    <circle cx="10" cy="13.5" r="1.3" fill="currentColor" />
+  </svg>
+);

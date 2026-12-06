@@ -46,7 +46,7 @@ export const EN_STRINGS = {
   'result.copied': 'Share text copied!',
   'result.atlas': 'Open the Atlas',
   'result.practice': 'Practice past machines',
-  'result.report': 'The community’s first guesses',
+  'result.report': 'The Collective Mind',
   'result.empty':
     'Be among the first investigators. The report appears when 10 people have finished.',
   'result.edu': 'Educational, not a psychological assessment.',

@@ -31,6 +31,21 @@ export const EvidenceStrip = ({
         style={{ flex: 1 }}
         aria-label="Evidence log"
       >
+        <span
+          className="mono-label"
+          style={{
+            writingMode: 'vertical-rl',
+            transform: 'rotate(180deg)',
+            fontSize: '0.5625rem',
+            letterSpacing: '0.1em',
+            color: 'var(--brass-400)',
+            padding: '2px',
+            flexShrink: 0,
+          }}
+          aria-hidden="true"
+        >
+          LOG
+        </span>
         {starterIds.map((id) => (
           <CardTile
             key={`s-${id}`}
@@ -47,6 +62,7 @@ export const EvidenceStrip = ({
             id={exp.cardId}
             size="mini"
             state={exp.verdict === 'accept' ? 'accepted' : 'rejected'}
+            counterexampleDot={exp.counterexample}
             onClick={onInspectCard ? () => onInspectCard(exp.cardId) : undefined}
           />
         ))}
@@ -54,7 +70,7 @@ export const EvidenceStrip = ({
 
       <button
         type="button"
-        className="brass-btn ghost sm"
+        className="brass-btn secondary sm"
         onClick={onOpenMap}
         style={{ flexShrink: 0, gap: '6px' }}
         aria-label="Open 2D coverage map"

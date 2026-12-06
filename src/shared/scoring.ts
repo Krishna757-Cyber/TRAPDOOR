@@ -155,3 +155,26 @@ export function uniqueMasksOfRules(
   }
   return [...set];
 }
+
+export function formatShareCommentText(opts: {
+  readonly dayNumber: number;
+  readonly weekday: string;
+  readonly solved: boolean;
+  readonly score: number;
+  readonly firstGuessBroken: boolean;
+  readonly experiments: readonly Pick<ExperimentRecord, 'verdict'>[];
+}): string {
+  const num = String(opts.dayNumber).padStart(3, '0');
+  const statusLine = opts.solved
+    ? `Solved in ${opts.experiments.length}/8${
+        opts.firstGuessBroken ? ' · broke my first guess' : ''
+      } (${opts.score} pts)`
+    : `Machine jammed (${opts.experiments.length}/8)`;
+  const trace =
+    opts.experiments.length > 0
+      ? opts.experiments
+          .map((e) => (e.verdict === 'accept' ? '🟨' : '⬛'))
+          .join('')
+      : '⬛';
+  return `**TRAPDOOR #${num}** · ${opts.weekday}\n\n${statusLine}\n\n${trace}\n\n*No rule, no spoilers.*`;
+}

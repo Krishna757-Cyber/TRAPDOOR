@@ -7,11 +7,17 @@ import { soundEngine } from '../audio/sound';
 const TILTS = [-1.5, 0.8, -0.6] as const;
 
 export const BriefingScreen = ({
+  dayNumber,
+  dayKey,
+  tier,
   starters,
   options,
   locking,
   onLockGuess,
 }: {
+  dayNumber?: number | undefined;
+  dayKey?: string | undefined;
+  tier?: number | undefined;
   starters: readonly [CardId, CardId, CardId];
   options: readonly HypothesisChoice[];
   locking: boolean;
@@ -53,35 +59,82 @@ export const BriefingScreen = ({
         className="machine-window compactable"
         style={{
           flex: '0 0 38%',
-          minHeight: '210px',
+          minHeight: '214px',
           justifyContent: 'space-between',
         }}
       >
-        <span className="mono-label" style={{ color: 'var(--brass-300)' }}>
-          Starter evidence
-        </span>
+        <span className="rivet" style={{ top: '8px', left: '8px' }} aria-hidden="true" />
+        <span className="rivet" style={{ top: '8px', right: '8px' }} aria-hidden="true" />
+        <span className="rivet" style={{ bottom: '8px', left: '8px' }} aria-hidden="true" />
+        <span className="rivet" style={{ bottom: '8px', right: '8px' }} aria-hidden="true" />
+
+        <svg className="machine-reticle" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <circle cx="60" cy="60" r="54" stroke="#E9CE8F" strokeWidth="0.7" strokeDasharray="3 5" />
+          <circle cx="60" cy="60" r="42" stroke="#C39A45" strokeWidth="0.8" strokeOpacity="0.6" />
+        </svg>
+
         <div
           style={{
+            position: 'relative',
+            zIndex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span className="mono-label" style={{ color: 'var(--brass-300)' }}>
+            {dayNumber ? `NO. ${String(dayNumber).padStart(3, '0')}` : 'BRIEFING'}
+            {dayKey ? ` · ${dayKey} UTC` : ''}
+          </span>
+          {tier && (
+            <span className="mono-label chip-pill lit">Tier {tier}</span>
+          )}
+        </div>
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '10px',
-            padding: '6px 0',
+            padding: '4px 0',
           }}
         >
           {starters.map((id, i) => (
-            <CardTile
+            <div
               key={id}
-              id={id}
-              size="grid"
-              state="accepted"
-              starterDot
-              tiltDeg={TILTS[i] ?? 0}
-            />
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '3px',
+              }}
+            >
+              <CardTile
+                id={id}
+                size="grid"
+                state="accepted"
+                starterDot
+                tiltDeg={TILTS[i] ?? 0}
+              />
+              <span
+                className="mono-label"
+                aria-hidden="true"
+                style={{ fontSize: '0.625rem', color: 'var(--brass-400)' }}
+              >
+                {i === 0 ? 'I' : i === 1 ? 'II' : 'III'}
+              </span>
+            </div>
           ))}
         </div>
-        <span className="mono-label" style={{ color: 'var(--muted)' }}>
-          All 3 accepted by the machine
+        <span
+          className="mono-label"
+          style={{ position: 'relative', zIndex: 1, color: 'var(--paper-200)' }}
+        >
+          All 3 accepted · Discover the secret rule in up to 8 experiments
         </span>
       </div>
 
@@ -153,10 +206,10 @@ export const BriefingScreen = ({
             margin: 0,
             fontSize: '0.75rem',
             lineHeight: 1.35,
-            color: 'var(--muted)',
+            color: selectedId ? 'var(--brass-300)' : 'var(--muted)',
           }}
         >
-          {t('brief.fine')}
+          {selectedId ? 'Locking opening hypothesis…' : t('brief.fine')}
         </p>
       </div>
     </div>

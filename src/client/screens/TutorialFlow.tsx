@@ -16,6 +16,7 @@ import { CardGrid } from '../components/CardGrid';
 import { CardTile } from '../components/CardTile';
 import { ChipRule } from '../components/ChipRule';
 import { EvidenceStrip } from '../components/EvidenceStrip';
+import { CheckGlyph, CrossGlyph } from '../components/Icons';
 import { LatticeMapSheet } from '../components/LatticeMapSheet';
 import type { LatticeNodeState } from '../components/LatticeMini2D';
 import { MachineWindow, type StampFeedback } from '../components/MachineWindow';
@@ -50,6 +51,7 @@ export const TutorialFlow = ({
   const [builderState, setBuilderState] = useState(() =>
     createEmptyBuilderState('standard')
   );
+  const [wrongAttempts, setWrongAttempts] = useState(0);
   const [wrongMsg, setWrongMsg] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
 
@@ -110,7 +112,11 @@ export const TutorialFlow = ({
     else soundEngine.playReject();
 
     setExperiments((prev) => [...prev, nextExp]);
-    setStamp({ cardId: selectedCard, verdict });
+    setStamp({
+      cardId: selectedCard,
+      verdict,
+      counterexample: nextExp.counterexample,
+    });
     setSelectedCard(null);
     setStep(3);
   };
@@ -221,14 +227,17 @@ export const TutorialFlow = ({
             selectedId={selectedCard}
             thinking={false}
             stampFeedback={stamp}
+            verdicts={experiments.map((e) => e.verdict)}
           />
           <EvidenceStrip
             starterIds={TUTORIAL_STARTERS}
             experiments={experiments}
             onInspectCard={(id) => {
+              const found = experiments.find((e) => e.cardId === id);
               setStamp({
                 cardId: id,
-                verdict: testedMap.get(id) ?? 'accept',
+                verdict: found?.verdict ?? testedMap.get(id) ?? 'accept',
+                counterexample: found?.counterexample,
               });
             }}
             onOpenMap={() => setMapOpen(true)}
@@ -271,19 +280,21 @@ export const TutorialFlow = ({
             >
               <button
                 type="button"
-                className="brass-btn secondary"
+                className="brass-btn secondary predict-accept"
                 disabled={selectedCard === null}
                 onClick={() => runTest('accept')}
               >
-                {t('test.pass')} ✓
+                <CheckGlyph size={16} color="#34D399" />
+                <span>{t('test.pass')}</span>
               </button>
               <button
                 type="button"
-                className="brass-btn secondary"
+                className="brass-btn secondary predict-reject"
                 disabled={selectedCard === null}
                 onClick={() => runTest('reject')}
               >
-                {t('test.fail')} ✗
+                <CrossGlyph size={16} color="#E58A8A" />
+                <span>{t('test.fail')}</span>
               </button>
             </div>
           )}
@@ -291,31 +302,65 @@ export const TutorialFlow = ({
       )}
 
       {step === 4 && (
-        <ChipRule
-          tier={1}
-          state={builderState}
-          observations={observations}
-          onChange={setBuilderState}
-          attemptsLeft={3}
-          submitting={false}
-          wrongMessage={wrongMsg}
-          shake={false}
-          onSubmit={(rule) => {
-            if (sameRule(rule, TUTORIAL_RULE)) {
-              soundEngine.playRevealSwell();
-              setWrongMsg(null);
-              setStep(5);
-            } else {
-              soundEngine.playJam();
-              const diff = Number(
-                (maskOf(rule) ^ maskOf(TUTORIAL_RULE))
-                  .toString(2)
-                  .replace(/0/g, '').length
-              );
-              setWrongMsg(`${diff} of 48 cards disagree. Hint: try Red!`);
-            }
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+            flex: 1,
+            minHeight: 0,
           }}
-        />
+        >
+          {experiments.length < 8 && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="brass-btn ghost sm"
+                style={{ minHeight: '34px', padding: '0 10px', fontSize: '0.8125rem' }}
+                onClick={() => {
+                  setWrongMsg(null);
+                  setStep(3);
+                }}
+              >
+                ← Back to cards ({8 - experiments.length} left)
+              </button>
+            </div>
+          )}
+          <ChipRule
+            tier={1}
+            state={builderState}
+            observations={observations}
+            onChange={setBuilderState}
+            attemptsLeft={Math.max(0, 3 - wrongAttempts)}
+            submitting={false}
+            wrongMessage={wrongMsg}
+            shake={false}
+            onSubmit={(rule) => {
+              if (sameRule(rule, TUTORIAL_RULE)) {
+                soundEngine.playRevealSwell();
+                setWrongMsg(null);
+                setStep(5);
+              } else {
+                const nextWrong = wrongAttempts + 1;
+                setWrongAttempts(nextWrong);
+                soundEngine.playJam();
+                if (nextWrong >= 3) {
+                  setWrongMsg(null);
+                  setStep(5);
+                  return;
+                }
+                const diff = Number(
+                  (maskOf(rule) ^ maskOf(TUTORIAL_RULE))
+                    .toString(2)
+                    .replace(/0/g, '').length
+                );
+                setWrongMsg(
+                  `${diff} of 48 cards disagree (${3 - nextWrong} left). Hint: select Colour → Red!`
+                );
+              }
+            }}
+          />
+        </div>
       )}
 
       {step === 5 && (
@@ -336,7 +381,7 @@ export const TutorialFlow = ({
               color: 'var(--lamp-200)',
             }}
           >
-            {t('reveal.solved')}
+            {wrongAttempts >= 3 ? 'Warm-up complete.' : t('reveal.solved')}
           </div>
           <div className="engraved-plate mono-label" style={{ color: 'var(--lamp-200)' }}>
             RED CARDS

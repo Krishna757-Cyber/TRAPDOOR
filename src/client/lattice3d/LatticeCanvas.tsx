@@ -283,16 +283,16 @@ const LatticeCanvas = ({
       roughness: 0.7,
     });
     const rejectedMat = new MeshStandardMaterial({
-      color: '#6E7CA3',
-      emissive: '#0C1324',
-      emissiveIntensity: 0.1,
-      roughness: 0.8,
+      color: '#5E3D4B',
+      emissive: '#1E0F17',
+      emissiveIntensity: 0.14,
+      roughness: 0.78,
     });
     const acceptedMat = new MeshStandardMaterial({
-      color: '#FFC857',
+      color: '#FFD166',
       emissive: '#FFC857',
-      emissiveIntensity: 2.2,
-      roughness: 0.35,
+      emissiveIntensity: 2.1,
+      roughness: 0.3,
     });
 
     const unknownMesh = new InstancedMesh(sphereGeo, unknownMat, 48);

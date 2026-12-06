@@ -40,6 +40,7 @@ type ActiveRun = {
   practiceId?: string;
   puzzleId: string;
   dayNumber: number;
+  dayKey?: string | undefined;
   weekday: string;
   tier: Tier;
   starters: [CardId, CardId, CardId];
@@ -56,7 +57,9 @@ function deriveInitialPhase(init: InitData): ScreenPhase {
   if (init.state === 'finished' && init.reveal) return 'results';
   if (init.state === 'new' && !init.settings.tutorialDone) return 'tutorial';
   if (!init.progress || init.progress.lockedGuess === null) return 'briefing';
-  if (init.progress.tokensLeft === 0) return 'theory';
+  if (init.progress.tokensLeft === 0 || init.progress.attemptsLeft < 3) {
+    return 'theory';
+  }
   return 'investigate';
 }
 
@@ -65,6 +68,7 @@ function buildRunFromInit(init: InitData): ActiveRun | null {
   return {
     puzzleId: init.puzzleId,
     dayNumber: init.dayNumber,
+    dayKey: init.dayKey,
     weekday: init.weekday,
     tier: init.tier,
     starters: init.starters,
@@ -304,6 +308,11 @@ export const App = () => {
     }
 
     setRun((prev) => (prev ? { ...prev, reveal: res.reveal } : prev));
+    if (!run.practiceId) {
+      setInitData((prev) =>
+        prev ? { ...prev, state: 'finished', reveal: res.reveal } : prev
+      );
+    }
     setPhase('reveal');
     return { status: res.status };
   };
@@ -393,6 +402,12 @@ export const App = () => {
 
       <header className="header-bar">
         <div className="brand-group">
+          <span className="brand-seal" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+              <circle cx="8" cy="8" r="2" fill="currentColor" />
+            </svg>
+          </span>
           <span className="brand-wordmark">{t('app.name')}</span>
           {run?.practiceId ? (
             <span
@@ -525,6 +540,9 @@ export const App = () => {
 
       {phase === 'briefing' && run && (
         <BriefingScreen
+          dayNumber={run.dayNumber}
+          dayKey={run.dayKey}
+          tier={run.tier}
           starters={run.starters}
           options={run.hypothesisOptions}
           locking={lockingGuess}
@@ -537,6 +555,7 @@ export const App = () => {
       {phase === 'investigate' && run && (
         <InvestigateScreen
           starterIds={run.starters}
+          lockedGuess={run.lockedGuess}
           experiments={run.experiments}
           tokensLeft={run.tokensLeft}
           reducedMotion={reducedMotion}
@@ -550,6 +569,7 @@ export const App = () => {
         <TheoryScreen
           tier={run.tier}
           starterIds={run.starters}
+          lockedGuess={run.lockedGuess}
           experiments={run.experiments}
           attemptsLeft={run.attemptsLeft}
           tokensLeft={run.tokensLeft}
@@ -576,6 +596,7 @@ export const App = () => {
           weekday={run.weekday}
           endsAtUtc={initData.endsAtUtc}
           subredditName={initData.subredditName}
+          username={initData.me.username}
           lockedGuess={run.lockedGuess}
           reveal={run.reveal}
           experiments={run.experiments}
@@ -666,6 +687,9 @@ export const App = () => {
         open={practiceOpen}
         onClose={() => setPracticeOpen(false)}
         puzzles={practiceList}
+        lockedPuzzleId={
+          initData && initData.state !== 'finished' ? initData.puzzleId : undefined
+        }
         loading={loadingPractice}
         error={practiceError}
         onSelectPuzzle={(pid) => {

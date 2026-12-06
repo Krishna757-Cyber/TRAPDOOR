@@ -6,6 +6,7 @@ import {
   doesExperimentBreakGuess,
   enumerateCandidateMasksUpToTier,
   evalRuleById,
+  formatShareCommentText,
   isGuessOptionId,
   maskOf,
   reasoningProfile,
@@ -277,7 +278,7 @@ export async function getInitData(
   identity: Identity
 ): Promise<InitData> {
   const resolved = await resolvePostPuzzle(platform);
-  const { puzzle, dayNumber, weekday } = resolved;
+  const { puzzle, dayNumber, dayKey, weekday } = resolved;
   const now = new Date();
   const endsAtUtc = nextMidnightUtcIso(now);
 
@@ -298,6 +299,7 @@ export async function getInitData(
     return {
       puzzleId: puzzle.id,
       dayNumber,
+      dayKey,
       weekday,
       tier: puzzle.tier,
       endsAtUtc,
@@ -323,6 +325,7 @@ export async function getInitData(
   const base: InitData = {
     puzzleId: puzzle.id,
     dayNumber,
+    dayKey,
     weekday,
     tier: puzzle.tier,
     endsAtUtc,
@@ -422,7 +425,10 @@ export async function lockHypothesis(opts: {
     await tx.hSet(attemptKey, { lockedGuess: optionId });
     await tx.expire(attemptKey, ttlSeconds);
     try {
-      await tx.exec();
+      const execResult = await tx.exec();
+      if (!Array.isArray(execResult) || execResult.length === 0) {
+        continue;
+      }
       return { lockedGuess: optionId };
     } catch {
       // Retry on WATCH conflict
@@ -587,7 +593,10 @@ export async function runExperiment(opts: {
     await tx.expire(attemptKey, ttlSeconds);
 
     try {
-      await tx.exec();
+      const execResult = await tx.exec();
+      if (!Array.isArray(execResult) || execResult.length === 0) {
+        continue;
+      }
       return {
         verdict,
         tokensLeft: 8 - nextExperiments.length,
@@ -648,10 +657,10 @@ async function updateStreakAndBadgesOnFinish(opts: {
   }
   if (solved) {
     const solvedCount = await platform.redis.incrBy(
-      `solves:${userId}`,
+      keys.solves(userId),
       1
     );
-    await platform.redis.expire(`solves:${userId}`, PLAYER_TTL_SECONDS);
+    await platform.redis.expire(keys.solves(userId), PLAYER_TTL_SECONDS);
     if (solvedCount >= 7) {
       badgesToGrant.trap_master = nowIso;
     }
@@ -713,7 +722,10 @@ export async function submitTheory(opts: {
       await tx.hSet(attemptKey, { attemptsUsed: String(attemptsUsed) });
       await tx.expire(attemptKey, ttlSeconds);
       try {
-        await tx.exec();
+        const execResult = await tx.exec();
+        if (!Array.isArray(execResult) || execResult.length === 0) {
+          continue;
+        }
         return {
           status: 'wrong',
           disagree: disagreeCount(rule, puzzle.rule),
@@ -765,7 +777,10 @@ export async function submitTheory(opts: {
     await tx.expire(attemptKey, ttlSeconds);
 
     try {
-      await tx.exec();
+      const execResult = await tx.exec();
+      if (!Array.isArray(execResult) || execResult.length === 0) {
+        continue;
+      }
     } catch {
       continue;
     }
@@ -870,7 +885,7 @@ export async function resetPlayerData(
     keys.streak(userId),
     keys.settings(userId),
     keys.badges(userId),
-    `solves:${userId}`
+    keys.solves(userId)
   );
 }
 
@@ -882,6 +897,21 @@ export async function startPracticeSession(opts: {
   const puzzle = await loadPuzzleById(opts.platform, opts.puzzleId);
   if (!puzzle) {
     throw new AppError(404, 'NOT_FOUND', 'Practice puzzle not found.');
+  }
+
+  const active = await resolvePostPuzzle(opts.platform);
+  if (puzzle.id === active.puzzle.id) {
+    const official = await loadStoredAttempt(
+      opts.platform,
+      keys.player(active.puzzle.id, opts.identity.userId)
+    );
+    if (!official || official.status !== 'finished') {
+      throw new AppError(
+        403,
+        'NOT_FINISHED',
+        'Finish today’s official machine before practicing on it.'
+      );
+    }
   }
 
   const practiceId = `pr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -922,7 +952,7 @@ export async function getPlayerProfile(
     resolvePostPuzzle(platform),
     getStreak(platform, identity.userId),
     platform.redis.hKeys(keys.badges(identity.userId)),
-    platform.redis.get(`solves:${identity.userId}`),
+    platform.redis.get(keys.solves(identity.userId)),
   ]);
 
   return {
@@ -955,7 +985,7 @@ export async function shareTraceComment(
 
   const guardKey = `shared:${resolved.puzzle.id}:${identity.userId}`;
   const acquired = await platform.redis.set(guardKey, '1', { nx: true });
-  if (acquired === undefined) {
+  if (acquired !== 'OK') {
     return {
       posted: false,
       message: 'Already posted today’s trace to this thread.',
@@ -972,32 +1002,36 @@ export async function shareTraceComment(
     };
   }
 
-  const num = String(resolved.dayNumber).padStart(3, '0');
-  const statusLine =
-    attempt.reveal.status === 'solved'
-      ? `Solved in ${attempt.experiments.length}/8${
-          attempt.reveal.firstGuessBroken ? ' · broke my first guess' : ''
-        } (${attempt.reveal.score.total} pts)`
-      : `Machine jammed (${attempt.experiments.length}/8)`;
-  const trace =
-    attempt.experiments.length > 0
-      ? attempt.experiments
-          .map((e) => (e.verdict === 'accept' ? '🟨' : '⬛'))
-          .join('')
-      : '⬛';
-  const text = `**TRAPDOOR #${num}** · ${resolved.weekday}\n\n${statusLine}\n\n${trace}\n\n*No rule, no spoilers.*`;
+  const stickyId =
+    (await platform.redis.get(keys.stickyComment(postId))) ??
+    (await platform.redis.hGet(keys.day(resolved.dayKey), 'stickyCommentId'));
+  const targetParentId = stickyId || postId;
+
+  const text = formatShareCommentText({
+    dayNumber: resolved.dayNumber,
+    weekday: resolved.weekday,
+    solved: attempt.reveal.status === 'solved',
+    score: attempt.reveal.score.total,
+    firstGuessBroken: attempt.reveal.firstGuessBroken,
+    experiments: attempt.experiments,
+  });
 
   try {
-    await platform.reddit.submitComment({ id: postId, text });
+    await platform.reddit.submitComment({
+      id: targetParentId,
+      text,
+      runAs: 'USER',
+    });
     return {
       posted: true,
-      message: 'Posted your spoiler-free trace to the comments!',
+      message: 'Posted your spoiler-free trace to the comments under your account!',
     };
   } catch {
     await platform.redis.del(guardKey);
     return {
       posted: false,
-      message: 'Could not post comment here — share text is ready to copy below.',
+      message:
+        'Could not post as your Reddit account here (requires User Actions approval on live posts) — copy text below instead.',
     };
   }
 }

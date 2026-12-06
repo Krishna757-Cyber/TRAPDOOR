@@ -1,17 +1,12 @@
+import { WEEKLY_CALENDAR } from '../../shared';
 import type { ProfileData } from '../../shared/api';
 import { t } from '../i18n/en';
 import { KeyIcon } from './Icons';
 import { Sheet } from './Sheet';
 
-const WEEKLY_SCHEDULE = [
-  { day: 'Monday', tier: 1, label: 'Coincidence' },
-  { day: 'Tuesday', tier: 2, label: 'Overfit Trap' },
-  { day: 'Wednesday', tier: 3, label: 'Underfit Trap' },
-  { day: 'Thursday', tier: 4, label: 'Exclusion (NOT)' },
-  { day: 'Friday', tier: 4, label: 'Deep Underfit' },
-  { day: 'Saturday', tier: 5, label: 'Tier 5 Boss' },
-  { day: 'Sunday', tier: 5, label: 'Double Decoy' },
-] as const;
+const ORDERED_WEEK_SLOTS = [1, 2, 3, 4, 5, 6, 0].map(
+  (idx) => WEEKLY_CALENDAR[idx]!
+);
 
 const BADGES = [
   {
@@ -79,7 +74,14 @@ export const ProfileSheet = ({
               textAlign: 'center',
             }}
           >
-            <div className="panel" style={{ padding: '10px 6px' }}>
+            <div
+              className="panel"
+              style={{
+                padding: '10px 6px',
+                background: 'rgba(7, 11, 22, 0.7)',
+                boxShadow: 'var(--shadow-recess)',
+              }}
+            >
               <div
                 style={{
                   fontFamily: 'var(--font-display)',
@@ -98,7 +100,14 @@ export const ProfileSheet = ({
                 Streak
               </div>
             </div>
-            <div className="panel" style={{ padding: '10px 6px' }}>
+            <div
+              className="panel"
+              style={{
+                padding: '10px 6px',
+                background: 'rgba(7, 11, 22, 0.7)',
+                boxShadow: 'var(--shadow-recess)',
+              }}
+            >
               <div
                 style={{
                   fontFamily: 'var(--font-display)',
@@ -112,7 +121,14 @@ export const ProfileSheet = ({
                 Best
               </div>
             </div>
-            <div className="panel" style={{ padding: '10px 6px' }}>
+            <div
+              className="panel"
+              style={{
+                padding: '10px 6px',
+                background: 'rgba(7, 11, 22, 0.7)',
+                boxShadow: 'var(--shadow-recess)',
+              }}
+            >
               <div
                 style={{
                   fontFamily: 'var(--font-display)',
@@ -201,11 +217,11 @@ export const ProfileSheet = ({
             <div className="mono-label" style={{ color: 'var(--brass-300)' }}>
               Weekly Trap Schedule
             </div>
-            {WEEKLY_SCHEDULE.map((slot) => {
-              const isToday = slot.day === profile.weekday;
+            {ORDERED_WEEK_SLOTS.map((slot) => {
+              const isToday = slot.weekday === profile.weekday;
               return (
                 <div
-                  key={slot.day}
+                  key={slot.weekday}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -222,7 +238,7 @@ export const ProfileSheet = ({
                   }}
                 >
                   <span>
-                    {slot.day}
+                    {slot.weekday}
                     {isToday ? ' · TODAY' : ''}
                   </span>
                   <span
@@ -231,7 +247,7 @@ export const ProfileSheet = ({
                       color: isToday ? 'var(--lamp-200)' : 'var(--muted)',
                     }}
                   >
-                    T{slot.tier} · {slot.label}
+                    T{slot.tier} · {slot.trapLabel}
                   </span>
                 </div>
               );

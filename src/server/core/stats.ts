@@ -74,6 +74,7 @@ export async function recordFinishStats(opts: {
 
   const finishersKey = keys.statFinishers(pid);
   const solvedKey = keys.statSolved(pid);
+  const solvedExpSumKey = keys.statSolvedExperimentsSum(pid);
   const brokeKey = keys.statCounterBroken(pid);
   const hypKey = keys.statHyp(pid);
   const testedKey = keys.statTested(pid);
@@ -83,6 +84,9 @@ export async function recordFinishStats(opts: {
   await platform.redis.incrBy(finishersKey, 1);
   if (solved) {
     await platform.redis.incrBy(solvedKey, 1);
+    if (experiments.length > 0) {
+      await platform.redis.incrBy(solvedExpSumKey, experiments.length);
+    }
   }
   const firstCounter = experiments.find((e) => e.counterexample);
   if (firstCounter) {
@@ -132,6 +136,7 @@ export async function recordFinishStats(opts: {
   await Promise.all([
     platform.redis.expire(finishersKey, PLAYER_TTL_SECONDS),
     platform.redis.expire(solvedKey, PLAYER_TTL_SECONDS),
+    platform.redis.expire(solvedExpSumKey, PLAYER_TTL_SECONDS),
     platform.redis.expire(brokeKey, PLAYER_TTL_SECONDS),
     platform.redis.expire(hypKey, PLAYER_TTL_SECONDS),
     platform.redis.expire(testedKey, PLAYER_TTL_SECONDS),
@@ -211,16 +216,20 @@ export async function buildResultsData(opts: {
   const [
     finishersRaw,
     solvedRaw,
+    solvedExpSumRaw,
     brokeRaw,
     hypMap,
+    testedMap,
     topMembers,
     totalLbCount,
     myRankAsc,
   ] = await Promise.all([
     platform.redis.get(keys.statFinishers(pid)),
     platform.redis.get(keys.statSolved(pid)),
+    platform.redis.get(keys.statSolvedExperimentsSum(pid)),
     platform.redis.get(keys.statCounterBroken(pid)),
     platform.redis.hGetAll(keys.statHyp(pid)),
+    platform.redis.hGetAll(keys.statTested(pid)),
     platform.redis.zRange(keys.leaderboard(pid), 0, 9, {
       by: 'rank',
       reverse: true,
@@ -231,7 +240,24 @@ export async function buildResultsData(opts: {
 
   const finishers = finishersRaw ? Number.parseInt(finishersRaw, 10) || 0 : 0;
   const solvedCount = solvedRaw ? Number.parseInt(solvedRaw, 10) || 0 : 0;
+  const solvedExpSum = solvedExpSumRaw
+    ? Number.parseInt(solvedExpSumRaw, 10) || 0
+    : 0;
   const brokeCount = brokeRaw ? Number.parseInt(brokeRaw, 10) || 0 : 0;
+
+  let mostPopularExperiment: { cardId: number; count: number } | null = null;
+  for (const [cidStr, cntStr] of Object.entries(testedMap)) {
+    const cardId = Number.parseInt(cidStr, 10);
+    const count = Number.parseInt(cntStr, 10) || 0;
+    if (
+      Number.isInteger(cardId) &&
+      cardId >= 0 &&
+      cardId <= 47 &&
+      count > (mostPopularExperiment?.count ?? 0)
+    ) {
+      mostPopularExperiment = { cardId, count };
+    }
+  }
 
   let community: CommunityReport | null = null;
   if (finishers >= 10) {
@@ -258,6 +284,9 @@ export async function buildResultsData(opts: {
       finishers,
       solvedRate: Number((solvedCount / finishers).toFixed(3)),
       counterexampleRate: Number((brokeCount / finishers).toFixed(3)),
+      avgExperimentsToSolve:
+        solvedCount > 0 ? Number((solvedExpSum / solvedCount).toFixed(1)) : null,
+      mostPopularExperiment,
       firstGuess,
       topWrong: topWrongEntry
         ? {

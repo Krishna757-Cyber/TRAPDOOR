@@ -55,7 +55,9 @@ const localPlatform: ServerPlatform = {
       await redis.hSet(`local:comments:${opts.id}`, {
         [commentId]: opts.text,
       });
-      console.info(`[local comment posted on ${opts.id}]\n${opts.text}`);
+      console.info(
+        `[local comment (${opts.runAs ?? 'APP'}) on ${opts.id}]\n${opts.text}`
+      );
       return {
         id: commentId,
         distinguish: async () => undefined,

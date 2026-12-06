@@ -141,6 +141,7 @@ export type Reveal = {
 export type InitData = {
   puzzleId: string;
   dayNumber: number;
+  dayKey?: string;
   weekday: string;
   tier: Tier;
   endsAtUtc: string;
@@ -179,6 +180,8 @@ export type CommunityReport = {
   finishers: number;
   solvedRate: number;
   counterexampleRate: number;
+  avgExperimentsToSolve: number | null;
+  mostPopularExperiment: { cardId: CardId; count: number } | null;
   firstGuess: { optionId: string; label: string; share: number }[];
   topWrong: { label: string; share: number } | null;
 };

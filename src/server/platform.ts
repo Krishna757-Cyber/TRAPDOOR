@@ -67,10 +67,11 @@ export type PlatformReddit = {
     title: string;
     entry?: string;
     postData?: JsonObject;
-  }): Promise<{ id: string }>;
+  }): Promise<{ id: string; permalink?: string }>;
   submitComment(opts: {
     id: string;
     text: string;
+    runAs?: 'USER' | 'APP';
   }): Promise<{ id: string; distinguish?(makeSticky?: boolean): Promise<unknown> }>;
   subscribeToCurrentSubreddit(): Promise<void>;
 };

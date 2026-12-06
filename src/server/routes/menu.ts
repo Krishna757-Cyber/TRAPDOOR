@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { ensureBankLoaded, getBundledBank } from '../core/bank';
-import { createTrapdoorPost, formatWeekdayForDemo } from '../core/post';
+import { buildRedditPostUrl, createTrapdoorPost, formatWeekdayForDemo } from '../core/post';
 import type { ServerPlatform } from '../platform';
 
 export const createMenuRouter = (platform: ServerPlatform): Hono => {
@@ -11,9 +11,11 @@ export const createMenuRouter = (platform: ServerPlatform): Hono => {
     try {
       await ensureBankLoaded(platform);
       const created = await createTrapdoorPost(platform);
-      const postUrl = platform.context.subredditName
-        ? `https://reddit.com/r/${platform.context.subredditName}/comments/${created.postId}`
-        : undefined;
+      const postUrl = buildRedditPostUrl(
+        platform.context.subredditName,
+        created.postId,
+        created.permalink
+      );
 
       if (postUrl) {
         return c.json<UiResponse>({ navigateTo: postUrl }, 200);

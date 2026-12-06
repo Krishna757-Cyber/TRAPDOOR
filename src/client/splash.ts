@@ -98,7 +98,7 @@ function updateCountdown(): void {
   const h = String(Math.floor(sec / 3600)).padStart(2, '0');
   const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
   const s = String(sec % 60).padStart(2, '0');
-  countdownPill.textContent = `${h}:${m}:${s}`;
+  countdownPill.textContent = `Resets ${h}:${m}:${s}`;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

@@ -1,12 +1,27 @@
 import type { ServerPlatform } from '../platform';
-import { keys } from '../redis/keys';
+import { keys, PLAYER_TTL_SECONDS } from '../redis/keys';
 import { resolveDayInfo, loadPuzzleById, weekdayNameUtc, utcDateKey } from './bank';
 
 const STICKY_COMMENT =
-  'What was your first guess before you tested anything? Share it below, then see how the crowd guessed. Spoilers in spoiler tags, please.';
+  'What was your first guess before you tested anything? Share your spoiler-free trace or reply below. Please put rule spoilers in >!spoiler tags!<.';
 
 export function formatDayNumber(dayNumber: number): string {
   return String(dayNumber).padStart(3, '0');
+}
+
+export function buildRedditPostUrl(
+  subredditName: string | undefined,
+  postId: string,
+  permalink?: string
+): string | undefined {
+  if (permalink) {
+    return permalink.startsWith('http')
+      ? permalink
+      : `https://reddit.com${permalink.startsWith('/') ? '' : '/'}${permalink}`;
+  }
+  if (!subredditName || !postId) return undefined;
+  const cleanId = postId.replace(/^t3_/, '');
+  return `https://reddit.com/r/${subredditName}/comments/${cleanId}`;
 }
 
 export async function createTrapdoorPost(
@@ -18,7 +33,13 @@ export async function createTrapdoorPost(
     readonly dayKey?: string;
     readonly addStickyComment?: boolean;
   }
-): Promise<{ readonly postId: string; readonly puzzleId: string; readonly dayNumber: number }> {
+): Promise<{
+  readonly postId: string;
+  readonly permalink?: string;
+  readonly stickyCommentId?: string;
+  readonly puzzleId: string;
+  readonly dayNumber: number;
+}> {
   const dayInfo = await resolveDayInfo(platform);
   const puzzle = opts?.puzzleId
     ? (await loadPuzzleById(platform, opts.puzzleId)) ?? dayInfo.puzzle
@@ -43,12 +64,20 @@ export async function createTrapdoorPost(
     },
   });
 
+  let stickyCommentId: string | undefined;
   if (opts?.addStickyComment !== false) {
     try {
       const comment = await platform.reddit.submitComment({
         id: post.id,
         text: STICKY_COMMENT,
+        runAs: 'APP',
       });
+      stickyCommentId = comment.id;
+      await platform.redis.set(keys.stickyComment(post.id), comment.id);
+      await platform.redis.expire(
+        keys.stickyComment(post.id),
+        PLAYER_TTL_SECONDS
+      );
       if (typeof comment.distinguish === 'function') {
         await comment.distinguish(true);
       }
@@ -57,7 +86,13 @@ export async function createTrapdoorPost(
     }
   }
 
-  return { postId: post.id, puzzleId: puzzle.id, dayNumber };
+  return {
+    postId: post.id,
+    ...(post.permalink ? { permalink: post.permalink } : {}),
+    ...(stickyCommentId ? { stickyCommentId } : {}),
+    puzzleId: puzzle.id,
+    dayNumber,
+  };
 }
 
 export async function createIdempotentDailyPost(
@@ -66,9 +101,7 @@ export async function createIdempotentDailyPost(
 ): Promise<{ readonly created: boolean; readonly postId: string; readonly puzzleId: string }> {
   const dayInfo = await resolveDayInfo(platform, now);
   const dayKey = utcDateKey(now);
-  const lock = await platform.redis.hSetNX(keys.day(dayKey), 'postCreating', '1');
   const existingPostId = await platform.redis.hGet(keys.day(dayKey), 'postId');
-
   if (existingPostId) {
     return {
       created: false,
@@ -76,34 +109,62 @@ export async function createIdempotentDailyPost(
       puzzleId: dayInfo.puzzle.id,
     };
   }
-  if (lock === 0) {
+
+  const lockKey = keys.postLock(dayKey);
+  const lockToken = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const acquired = await platform.redis.set(lockKey, lockToken, {
+    nx: true,
+    expiration: new Date(Date.now() + 60_000),
+  });
+  if (acquired !== 'OK') {
+    const fallbackPostId =
+      (await platform.redis.hGet(keys.day(dayKey), 'postId')) ?? '';
     return {
       created: false,
-      postId: '',
+      postId: fallbackPostId,
       puzzleId: dayInfo.puzzle.id,
     };
   }
 
-  const created = await createTrapdoorPost(platform, {
-    puzzleId: dayInfo.puzzle.id,
-    dayNumber: dayInfo.dayNumber,
-    weekday: dayInfo.weekday,
-    dayKey,
-    addStickyComment: true,
-  });
+  try {
+    const doubleCheck = await platform.redis.hGet(keys.day(dayKey), 'postId');
+    if (doubleCheck) {
+      return {
+        created: false,
+        postId: doubleCheck,
+        puzzleId: dayInfo.puzzle.id,
+      };
+    }
 
-  await platform.redis.hSet(keys.day(dayKey), {
-    postId: created.postId,
-    puzzleId: created.puzzleId,
-    dayNumber: String(created.dayNumber),
-    weekday: dayInfo.weekday,
-  });
+    const created = await createTrapdoorPost(platform, {
+      puzzleId: dayInfo.puzzle.id,
+      dayNumber: dayInfo.dayNumber,
+      weekday: dayInfo.weekday,
+      dayKey,
+      addStickyComment: true,
+    });
 
-  return {
-    created: true,
-    postId: created.postId,
-    puzzleId: created.puzzleId,
-  };
+    await platform.redis.hSet(keys.day(dayKey), {
+      postId: created.postId,
+      ...(created.stickyCommentId
+        ? { stickyCommentId: created.stickyCommentId }
+        : {}),
+      puzzleId: created.puzzleId,
+      dayNumber: String(created.dayNumber),
+      weekday: dayInfo.weekday,
+    });
+
+    return {
+      created: true,
+      postId: created.postId,
+      puzzleId: created.puzzleId,
+    };
+  } finally {
+    const held = await platform.redis.get(lockKey);
+    if (held === lockToken) {
+      await platform.redis.del(lockKey);
+    }
+  }
 }
 
 export function formatWeekdayForDemo(index: number): string {

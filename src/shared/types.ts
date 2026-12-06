@@ -47,18 +47,69 @@ export type ReasoningProfile = {
 export type CalendarSlot = {
   readonly weekdayIndex: number; // 0=Sun..6=Sat
   readonly weekday: string;
+  readonly shortDay: string;
   readonly tier: Tier;
   readonly trapKind: TrapKind;
+  readonly trapLabel: string;
 };
 
 export const WEEKLY_CALENDAR: readonly CalendarSlot[] = [
-  { weekdayIndex: 0, weekday: 'Sunday', tier: 5, trapKind: 'double' },
-  { weekdayIndex: 1, weekday: 'Monday', tier: 1, trapKind: 'coincidence' },
-  { weekdayIndex: 2, weekday: 'Tuesday', tier: 2, trapKind: 'overfit' },
-  { weekdayIndex: 3, weekday: 'Wednesday', tier: 3, trapKind: 'underfit' },
-  { weekdayIndex: 4, weekday: 'Thursday', tier: 4, trapKind: 'underfit' },
-  { weekdayIndex: 5, weekday: 'Friday', tier: 4, trapKind: 'underfit' },
-  { weekdayIndex: 6, weekday: 'Saturday', tier: 5, trapKind: 'underfit' },
+  {
+    weekdayIndex: 0,
+    weekday: 'Sunday',
+    shortDay: 'Sun',
+    tier: 5,
+    trapKind: 'double',
+    trapLabel: 'Double Decoy',
+  },
+  {
+    weekdayIndex: 1,
+    weekday: 'Monday',
+    shortDay: 'Mon',
+    tier: 1,
+    trapKind: 'coincidence',
+    trapLabel: 'Coincidence',
+  },
+  {
+    weekdayIndex: 2,
+    weekday: 'Tuesday',
+    shortDay: 'Tue',
+    tier: 2,
+    trapKind: 'overfit',
+    trapLabel: 'Overfit Trap',
+  },
+  {
+    weekdayIndex: 3,
+    weekday: 'Wednesday',
+    shortDay: 'Wed',
+    tier: 3,
+    trapKind: 'underfit',
+    trapLabel: 'Underfit Trap',
+  },
+  {
+    weekdayIndex: 4,
+    weekday: 'Thursday',
+    shortDay: 'Thu',
+    tier: 4,
+    trapKind: 'overfit',
+    trapLabel: 'Exclusion Overfit',
+  },
+  {
+    weekdayIndex: 5,
+    weekday: 'Friday',
+    shortDay: 'Fri',
+    tier: 3,
+    trapKind: 'underfit',
+    trapLabel: 'Deep Underfit',
+  },
+  {
+    weekdayIndex: 6,
+    weekday: 'Saturday',
+    shortDay: 'Sat',
+    tier: 5,
+    trapKind: 'underfit',
+    trapLabel: 'Tier 5 Boss',
+  },
 ];
 
 export function calendarSlotForDate(date: Date): CalendarSlot {

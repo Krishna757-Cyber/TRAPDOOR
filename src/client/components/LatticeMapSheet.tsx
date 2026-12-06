@@ -78,6 +78,22 @@ export const LatticeMapSheet = ({
             }`
           : 'Tap any node to inspect · Drag to orbit 3D cube'}
       </div>
+      <div
+        aria-hidden="true"
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          gap: '12px',
+          flexWrap: 'wrap',
+          fontSize: '0.6875rem',
+          fontFamily: 'var(--font-mono)',
+          color: 'var(--muted)',
+        }}
+      >
+        <span>● Emerald: Accepted</span>
+        <span>● Crimson: Rejected</span>
+        <span>○ Dark: Untested</span>
+      </div>
     </Sheet>
   );
 };

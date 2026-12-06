@@ -10,6 +10,7 @@ import {
 } from '../../shared';
 import type { Reveal } from '../../shared/api';
 import { CardTile } from '../components/CardTile';
+import { LockSealIcon } from '../components/Icons';
 import type { LatticeNodeState } from '../components/LatticeMini2D';
 import { LatticeView } from '../lattice3d/LatticeView';
 import { computeFloodOrder, floodStaggerMs } from '../lattice3d/flood';
@@ -186,7 +187,28 @@ export const RevealScreen = ({
           alignItems: 'center',
         }}
       >
-        <span className="mono-label" style={{ color: 'var(--brass-300)' }}>
+        <span
+          className="mono-label"
+          style={{
+            color:
+              reveal.status === 'solved'
+                ? 'var(--accept-fg)'
+                : 'var(--reject-fg)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px',
+          }}
+        >
+          <span
+            className={
+              reveal.status === 'solved' && phase !== 'flood'
+                ? 'lock-seal-unlocked'
+                : undefined
+            }
+            style={{ display: 'inline-flex' }}
+          >
+            <LockSealIcon unlocked={reveal.status === 'solved'} size={16} />
+          </span>
           {reveal.status === 'solved'
             ? t('reveal.solved')
             : t('reveal.jammed')}
@@ -208,7 +230,15 @@ export const RevealScreen = ({
 
       {phase !== 'lesson' ? (
         <>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '12px' }}>
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: '12px',
+            }}
+          >
             <LatticeView
               mode="reveal"
               states={latticeStates}
@@ -216,12 +246,69 @@ export const RevealScreen = ({
               reducedMotion={reducedMotion}
               height="290px"
             />
-            {phase === 'plate' && (
+            {phase === 'flood' ? (
+              <div
+                className="panel"
+                style={{
+                  padding: '10px 12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                <div
+                  className="mono-label"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    color: 'var(--brass-300)',
+                  }}
+                >
+                  <span>Illuminating accepted universe</span>
+                  <span>
+                    {Math.min(litCount, reveal.acceptedIds.length)} /{' '}
+                    {reveal.acceptedIds.length}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    height: '6px',
+                    borderRadius: '999px',
+                    background: 'var(--ink-950)',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${
+                        reveal.acceptedIds.length > 0
+                          ? Math.round(
+                              (Math.min(litCount, reveal.acceptedIds.length) /
+                                reveal.acceptedIds.length) *
+                                100
+                            )
+                          : 100
+                      }%`,
+                      height: '100%',
+                      background:
+                        reveal.status === 'solved'
+                          ? 'var(--accept-fg)'
+                          : 'var(--lamp-400)',
+                      transition: 'width 80ms linear',
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
               <div className="engraved-plate">
+                <span className="rivet" style={{ top: '6px', left: '6px' }} aria-hidden="true" />
+                <span className="rivet" style={{ top: '6px', right: '6px' }} aria-hidden="true" />
+                <span className="rivet" style={{ bottom: '6px', left: '6px' }} aria-hidden="true" />
+                <span className="rivet" style={{ bottom: '6px', right: '6px' }} aria-hidden="true" />
                 {reveal.status === 'jammed' && (
                   <div
                     className="mono-label"
-                    style={{ color: '#E0533F', marginBottom: '4px' }}
+                    style={{ color: 'var(--reject-fg)', marginBottom: '4px' }}
                   >
                     {t('reveal.jammedPlate')}
                   </div>
@@ -234,6 +321,12 @@ export const RevealScreen = ({
                   }}
                 >
                   {reveal.ruleText.toUpperCase()}
+                </div>
+                <div
+                  className="mono-label"
+                  style={{ color: 'var(--muted)', marginTop: '4px' }}
+                >
+                  {reveal.acceptedIds.length} of 48 cards match this law
                 </div>
               </div>
             )}
@@ -260,7 +353,7 @@ export const RevealScreen = ({
           }}
         >
           <div
-            className="panel"
+            className="dossier-hero"
             style={{
               padding: '18px 16px',
               display: 'flex',

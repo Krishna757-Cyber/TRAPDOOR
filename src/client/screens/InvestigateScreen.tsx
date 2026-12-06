@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  atomFromId,
+  atomToHypothesisLabel,
   cardName,
   type CardId,
   type ExperimentRecord,
@@ -16,6 +18,7 @@ import { soundEngine } from '../audio/sound';
 
 export const InvestigateScreen = ({
   starterIds,
+  lockedGuess,
   experiments,
   tokensLeft,
   reducedMotion = false,
@@ -24,6 +27,7 @@ export const InvestigateScreen = ({
   onAnnounce,
 }: {
   starterIds: readonly [CardId, CardId, CardId];
+  lockedGuess?: string | null | undefined;
   experiments: readonly ExperimentRecord[];
   tokensLeft: number;
   reducedMotion?: boolean | undefined;
@@ -87,6 +91,12 @@ export const InvestigateScreen = ({
   }, [starterIds, experiments]);
 
   const hasCounterexample = experiments.some((e) => e.counterexample);
+  const guessText = (() => {
+    if (!lockedGuess || lockedGuess === 'none') return t('guess.none');
+    if (lockedGuess === 'else') return t('guess.else');
+    const atom = atomFromId(lockedGuess);
+    return atom ? atomToHypothesisLabel(atom) : lockedGuess;
+  })();
   const showNudge =
     experiments.length >= 4 && !hasCounterexample && plaque === null;
 
@@ -101,7 +111,11 @@ export const InvestigateScreen = ({
     try {
       const res = await onRunExperiment(targetCard, prediction);
       setThinking(false);
-      setStamp({ cardId: targetCard, verdict: res.verdict });
+      setStamp({
+        cardId: targetCard,
+        verdict: res.verdict,
+        counterexample: res.counterexample,
+      });
       setSelectedId(null);
 
       soundEngine.playStamp();
@@ -127,9 +141,9 @@ export const InvestigateScreen = ({
 
       if (res.counterexample && !shownBroke) {
         setShownBroke(true);
-        showTempPlaque('warm', t('test.broke'), 2200);
+        showTempPlaque('warm', `${t('test.broke')} (+15 breakthrough bonus earned)`, 3200);
       } else if (res.surprise) {
-        showTempPlaque('default', t('test.surprise'), 1600);
+        showTempPlaque('default', t('test.surprise'), 1800);
       }
     } catch (err) {
       setThinking(false);
@@ -156,19 +170,68 @@ export const InvestigateScreen = ({
         selectedId={selectedId}
         thinking={thinking}
         stampFeedback={stamp}
+        verdicts={experiments.map((e) => e.verdict)}
       />
 
       <EvidenceStrip
         starterIds={starterIds}
         experiments={experiments}
         onInspectCard={(id) => {
+          const found = experiments.find((e) => e.cardId === id);
           setStamp({
             cardId: id,
-            verdict: testedMap.get(id) ?? 'accept',
+            verdict: found?.verdict ?? testedMap.get(id) ?? 'accept',
+            counterexample: found?.counterexample,
           });
         }}
         onOpenMap={() => setMapOpen(true)}
       />
+
+      {lockedGuess && (
+        <div
+          className="mono-label"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            padding: '4px 10px',
+            borderRadius: '999px',
+            background: hasCounterexample
+              ? 'rgba(52, 211, 153, 0.12)'
+              : 'rgba(12, 19, 36, 0.85)',
+            border: `1px solid ${
+              hasCounterexample
+                ? 'rgba(52, 211, 153, 0.4)'
+                : 'rgba(233, 206, 143, 0.18)'
+            }`,
+            color: hasCounterexample ? 'var(--accept-fg)' : 'var(--paper-200)',
+            fontSize: '0.6875rem',
+            flexShrink: 0,
+          }}
+        >
+          <span
+            style={{
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Instinct:{' '}
+            <span
+              style={{
+                textDecoration: hasCounterexample ? 'line-through' : 'none',
+                color: hasCounterexample ? 'var(--muted)' : 'var(--brass-300)',
+              }}
+            >
+              {guessText}
+            </span>
+          </span>
+          <span style={{ flexShrink: 0 }}>
+            {hasCounterexample ? 'BROKEN (+15)' : 'TEST TO BREAK IT'}
+          </span>
+        </div>
+      )}
 
       {plaque && (
         <div
@@ -182,6 +245,22 @@ export const InvestigateScreen = ({
       {!plaque && showNudge && (
         <div className="plaque" role="status">
           {t('test.nudge')}
+        </div>
+      )}
+
+      {!plaque && !showNudge && hasCounterexample && (
+        <div
+          className="mono-label"
+          style={{
+            color: 'var(--lamp-200)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+            fontSize: '0.6875rem',
+          }}
+        >
+          <span>First hypothesis disproved · +15 breakthrough unlocked</span>
         </div>
       )}
 
@@ -232,26 +311,26 @@ export const InvestigateScreen = ({
           >
             <button
               type="button"
-              className="brass-btn secondary"
-              style={{ minHeight: '52px' }}
+              className="brass-btn secondary predict-accept"
+              style={{ minHeight: '50px' }}
               disabled={selectedId === null || thinking}
               onClick={() => {
                 void handlePredict('accept');
               }}
             >
-              <CheckGlyph size={16} color="#FFC857" />
+              <CheckGlyph size={16} color="#34D399" />
               <span>{t('test.pass')}</span>
             </button>
             <button
               type="button"
-              className="brass-btn secondary"
-              style={{ minHeight: '52px' }}
+              className="brass-btn secondary predict-reject"
+              style={{ minHeight: '50px' }}
               disabled={selectedId === null || thinking}
               onClick={() => {
                 void handlePredict('reject');
               }}
             >
-              <CrossGlyph size={16} color="#A9B1C6" />
+              <CrossGlyph size={16} color="#E58A8A" />
               <span>{t('test.fail')}</span>
             </button>
           </div>

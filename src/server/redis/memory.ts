@@ -8,21 +8,34 @@ type StoredEntry =
 export class InMemoryRedis implements PlatformRedis {
   private readonly store = new Map<string, StoredEntry>();
   private readonly versions = new Map<string, number>();
+  private readonly expiresAt = new Map<string, number>();
 
   clear(): void {
     this.store.clear();
     this.versions.clear();
+    this.expiresAt.clear();
   }
 
   private bump(key: string): void {
     this.versions.set(key, (this.versions.get(key) ?? 0) + 1);
   }
 
+  private purgeIfExpired(key: string): void {
+    const exp = this.expiresAt.get(key);
+    if (exp !== undefined && Date.now() >= exp) {
+      this.store.delete(key);
+      this.expiresAt.delete(key);
+      this.bump(key);
+    }
+  }
+
   private versionOf(key: string): number {
+    this.purgeIfExpired(key);
     return this.versions.get(key) ?? 0;
   }
 
   async get(key: string): Promise<string | undefined> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return undefined;
     if (entry.kind !== 'string') {
@@ -36,16 +49,23 @@ export class InMemoryRedis implements PlatformRedis {
     value: string,
     opts?: { expiration?: Date; nx?: boolean }
   ): Promise<string | undefined> {
+    this.purgeIfExpired(key);
     if (opts?.nx && this.store.has(key)) {
       return undefined;
     }
     this.store.set(key, { kind: 'string', value });
+    if (opts?.expiration) {
+      this.expiresAt.set(key, opts.expiration.getTime());
+    } else {
+      this.expiresAt.delete(key);
+    }
     this.bump(key);
     return 'OK';
   }
 
   async del(...keys: string[]): Promise<void> {
     for (const k of keys) {
+      this.expiresAt.delete(k);
       if (this.store.delete(k)) {
         this.bump(k);
       }
@@ -53,17 +73,32 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async incrBy(key: string, delta: number): Promise<number> {
+    this.purgeIfExpired(key);
     const cur = await this.get(key);
     const next = (cur ? Number.parseInt(cur, 10) || 0 : 0) + delta;
-    await this.set(key, String(next));
+    const existingExp = this.expiresAt.get(key);
+    this.store.set(key, { kind: 'string', value: String(next) });
+    if (existingExp !== undefined) {
+      this.expiresAt.set(key, existingExp);
+    }
+    this.bump(key);
     return next;
   }
 
-  async expire(_key: string, _seconds: number): Promise<void> {
-    // TTL expiration is tracked safely as a no-op in memory tests/simulator
+  async expire(key: string, seconds: number): Promise<void> {
+    this.purgeIfExpired(key);
+    if (!this.store.has(key)) return;
+    if (seconds <= 0) {
+      this.store.delete(key);
+      this.expiresAt.delete(key);
+      this.bump(key);
+      return;
+    }
+    this.expiresAt.set(key, Date.now() + seconds * 1000);
   }
 
   private ensureHash(key: string): Map<string, string> {
+    this.purgeIfExpired(key);
     const existing = this.store.get(key);
     if (!existing) {
       const m = new Map<string, string>();
@@ -96,6 +131,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async hGet(key: string, field: string): Promise<string | undefined> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return undefined;
     if (entry.kind !== 'hash') {
@@ -105,6 +141,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async hGetAll(key: string): Promise<Record<string, string>> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return {};
     if (entry.kind !== 'hash') {
@@ -114,6 +151,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async hDel(key: string, fields: string[]): Promise<number> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return 0;
     if (entry.kind !== 'hash') {
@@ -128,6 +166,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async hKeys(key: string): Promise<string[]> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return [];
     if (entry.kind !== 'hash') {
@@ -146,6 +185,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   private ensureZSet(key: string): Map<string, number> {
+    this.purgeIfExpired(key);
     const existing = this.store.get(key);
     if (!existing) {
       const m = new Map<string, number>();
@@ -173,6 +213,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async zScore(key: string, member: string): Promise<number | undefined> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return undefined;
     if (entry.kind !== 'zset') throw new Error(`WRONGTYPE for zset on ${key}`);
@@ -180,6 +221,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   private sortedZSet(key: string): { member: string; score: number }[] {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return [];
     if (entry.kind !== 'zset') throw new Error(`WRONGTYPE for zset on ${key}`);
@@ -195,6 +237,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async zCard(key: string): Promise<number> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return 0;
     if (entry.kind !== 'zset') throw new Error(`WRONGTYPE for zset on ${key}`);
@@ -237,6 +280,7 @@ export class InMemoryRedis implements PlatformRedis {
   }
 
   async zRem(key: string, members: string[]): Promise<number> {
+    this.purgeIfExpired(key);
     const entry = this.store.get(key);
     if (!entry) return 0;
     if (entry.kind !== 'zset') throw new Error(`WRONGTYPE for zset on ${key}`);

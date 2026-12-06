@@ -123,15 +123,20 @@ export const AtlasScreen = ({
             }}
           >
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              <span className="mono-label panel" style={{ padding: '4px 8px' }}>
+              <span className="mono-label chip-pill" style={{ padding: '4px 8px' }}>
                 Size: Tested count
               </span>
               <span
-                className="mono-label panel"
-                style={{ padding: '4px 8px', borderColor: 'var(--brass-300)' }}
+                className="mono-label chip-pill lit"
+                style={{ padding: '4px 8px' }}
               >
                 Ring: Counterexample
               </span>
+              {compareCrowd && experiments.length > 1 && (
+                <span className="mono-label chip-pill" style={{ padding: '4px 8px' }}>
+                  Line: Your trail
+                </span>
+              )}
             </div>
             <label
               style={{
@@ -180,7 +185,9 @@ export const AtlasScreen = ({
               </p>
             ) : (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {atlas.beacons.map((b, i) => (
+                {atlas.beacons.map((b, i) => {
+                  const isActiveNode = selectedNode === b.cardId;
+                  return (
                   <button
                     key={`${b.username}-${i}`}
                     type="button"
@@ -191,8 +198,12 @@ export const AtlasScreen = ({
                       gap: '6px',
                       padding: '4px 10px 4px 4px',
                       borderRadius: '999px',
-                      border: '1px solid rgba(233, 206, 143, 0.3)',
-                      background: 'var(--ink-900)',
+                      border: isActiveNode
+                        ? '1px solid var(--lamp-400)'
+                        : '1px solid rgba(233, 206, 143, 0.3)',
+                      background: isActiveNode
+                        ? 'rgba(217, 181, 101, 0.18)'
+                        : 'var(--ink-900)',
                       color: 'var(--paper-50)',
                       fontSize: '0.75rem',
                       cursor: 'pointer',
@@ -208,6 +219,7 @@ export const AtlasScreen = ({
                       />
                     ) : (
                       <span
+                        aria-hidden="true"
                         style={{
                           width: '22px',
                           height: '22px',
@@ -225,7 +237,8 @@ export const AtlasScreen = ({
                     )}
                     <span>{b.username}</span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

@@ -28,17 +28,17 @@ Most deduction games reward finding cards that confirm your hunch. TRAPDOOR targ
 - **Server-authoritative secrecy**: the secret `rule`, `decoys`, `editorial`, and 48-bit truth table stay on the server until an attempt finishes (`solved` or `jammed`).
 - **48-card universe (`4 × 4 × 3`)**: `circle`, `triangle`, `square`, `star` × `red`, `blue`, `yellow`, `green` × quantities `1, 2, 3`.
 - **Guided Warm-Up (#000)**: unranked onboarding puzzle (also available to logged-out visitors and replayable anytime).
-- **Weekly Difficulty Calendar**:
+- **Weekly Difficulty Calendar** (canonical `WEEKLY_CALENDAR` in `src/shared/types.ts`):
   - **Mon**: Tier 1 Coincidence
-  - **Tue**: Tier 2 Overfit
-  - **Wed**: Tier 3 Underfit
-  - **Thu**: Tier 4 Exclusion (`NOT`)
-  - **Fri**: Tier 3 / 4 Underfit
-  - **Sat**: Tier 5 Boss
+  - **Tue**: Tier 2 Overfit Trap
+  - **Wed**: Tier 3 Underfit Trap
+  - **Thu**: Tier 4 Exclusion Overfit (`NOT`)
+  - **Fri**: Tier 3 Deep Underfit
+  - **Sat**: Tier 5 Underfit Boss
   - **Sun**: Tier 5 Double Decoy
 - **30-Puzzle Validated Bank (`bank/bank.json`)**: generated offline (`npm run bank`) with greedy-solver boundedness checks, confirm-only failure guarantees for underfit traps, and auto-generated editorials.
-- **Lazy-loaded 3D Lattice & Collective Atlas**: pure `three` instanced `4 × 4 × 3` grid (`134.9 KB` gzip lazy chunk) with BFS light-flood reveal, community heat glow, breakthrough beacons, frame-time auto-fallback to `LatticeMini2D`, reduced-motion mode, and a screen-reader `<table class="sr-only">` (`LatticeTable`).
-- **Accessibility & Craft**: color-blind-safe light/dark + `✓`/`✗` verdicts (never red-vs-green verdict indicators), keyboard-navigable chip rule builder, synthesized Web Audio cues (`Mute` toggle), high-contrast WCAG pairs (`npm run budgets`), and zero external runtime network requests (`permissions.http.enable: false`).
+- **Live 2D / 3D Lattice & Collective Atlas**: pure `three` instanced `4 × 4 × 3` grid (lazy-loaded `<= 200 KB` gzip chunk) with BFS light-flood reveal, mid-game `2D Matrix / 3D Cube` map toggle, community heat glow, breakthrough beacons, frame-time auto-fallback to `LatticeMini2D`, reduced-motion mode, and a screen-reader `<table class="sr-only">` (`LatticeTable`).
+- **Accessibility & Craft**: color-blind-safe light/dark + Emerald ACCEPT (`✓`) & Muted Crimson REJECT (`✗`) indicators (never colour-only), visible shape labels + geometric SVGs, keyboard-navigable chip rule builder with Undo/Reset, synthesized Web Audio cues (`Mute` toggle), high-contrast WCAG pairs (`npm run budgets`), and zero external runtime network requests (`permissions.http.enable: false`).
 
 ---
 
@@ -46,7 +46,7 @@ Most deduction games reward finding cards that confirm your hunch. TRAPDOOR targ
 
 - **Zero accounts outside Reddit**: identity comes directly from `@devvit/web/server` (`context.userId`, `context.username`, Snoovatar lookup). Logged-out Reddit visitors can play the warm-up puzzle `#000` with no saved history.
 - **What is stored in Redis**: Reddit `userId`, username/Snoovatar opt-in preference (`hideMe`), per-puzzle attempt state, scores, daily streak, earned badges, and UI settings (sound, reduced motion, tutorial seen). Never email, phone, real name, IP address, or location.
-- **Explicit sharing only**: sharing a redacted deduction trace comments on the daily post only when the player taps the Share button.
+- **Explicit User Actions sharing only**: sharing a spoiler-free deduction trace displays the exact comment text, states the user's Reddit username attribution, and posts via `runAs: 'USER'` as a reply to the thread sticky comment only after a two-step user confirmation. (While an app is unpublished for hackathon playtesting, Reddit restricts `runAs: 'USER'` User Actions per platform rules unless approved/permitted.)
 
 ---
 

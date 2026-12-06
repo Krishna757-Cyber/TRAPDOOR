@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
+  WEEKLY_CALENDAR,
   atomToHypothesisLabel,
   cardName,
   generatePuzzleBank,
@@ -17,16 +18,9 @@ function buildCalendarSpecs(count: number): {
   trapKind: TrapKind;
   weekday: string;
 }[] {
-  // Weekdays starting Monday (#001)
-  const schedule: { weekday: string; tier: Tier; trapKind: TrapKind }[] = [
-    { weekday: 'Mon', tier: 1, trapKind: 'coincidence' },
-    { weekday: 'Tue', tier: 2, trapKind: 'overfit' },
-    { weekday: 'Wed', tier: 3, trapKind: 'underfit' },
-    { weekday: 'Thu', tier: 4, trapKind: 'overfit' },
-    { weekday: 'Fri', tier: 3, trapKind: 'underfit' },
-    { weekday: 'Sat', tier: 5, trapKind: 'underfit' },
-    { weekday: 'Sun', tier: 5, trapKind: 'double' },
-  ];
+  // Derive puzzle bank schedule directly from canonical WEEKLY_CALENDAR (Mon..Sun)
+  const orderedIndices = [1, 2, 3, 4, 5, 6, 0] as const;
+  const schedule = orderedIndices.map((idx) => WEEKLY_CALENDAR[idx]!);
 
   const specs: {
     id: string;
@@ -41,7 +35,7 @@ function buildCalendarSpecs(count: number): {
       id: `pz-${String(i + 1).padStart(3, '0')}`,
       tier: slot.tier,
       trapKind: slot.trapKind,
-      weekday: slot.weekday,
+      weekday: slot.shortDay,
     });
   }
   return specs;

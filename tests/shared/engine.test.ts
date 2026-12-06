@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_ATOMS,
   ALL_CARDS,
+  WEEKLY_CALENDAR,
   acceptedIdsOfMask,
   andRule,
   atomRule,
   builderToRule,
+  calendarSlotForDate,
   cardOf,
   checkLocalConsistency,
   confirmOnlyOutcome,
@@ -322,13 +324,35 @@ describe('Phase 1 pure core engine', () => {
     expect(r.op).toBeDefined();
   });
 
-  it('validates every curated puzzle in bank/bank.json', () => {
+  it('validates every curated puzzle in bank/bank.json and verifies canonical calendar sync', () => {
     const raw = readFileSync(resolve(process.cwd(), 'bank/bank.json'), 'utf8');
     const bank = JSON.parse(raw) as Puzzle[];
     expect(bank.length).toBeGreaterThanOrEqual(10);
-    for (const p of bank) {
+
+    // Canonical Mon..Sun cycle starting index 0 = Monday (#001)
+    const monToSun = [1, 2, 3, 4, 5, 6, 0].map((idx) => WEEKLY_CALENDAR[idx]!);
+    expect(WEEKLY_CALENDAR).toHaveLength(7);
+
+    for (let i = 0; i < bank.length; i++) {
+      const p = bank[i]!;
+      const expectedSlot = monToSun[i % 7]!;
+      expect(p.tier, `${p.id} tier mismatch`).toBe(expectedSlot.tier);
+      expect(p.trapKind, `${p.id} trapKind mismatch`).toBe(expectedSlot.trapKind);
       const check = validatePuzzle(p);
       expect(check.valid, `${p.id}: ${check.errors.join(', ')}`).toBe(true);
+    }
+
+    // Verify every day 0..6 in a week resolves to compatible puzzles in bank
+    for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+      const dt = new Date(Date.UTC(2026, 10, 30 + dayOffset));
+      const slot = calendarSlotForDate(dt);
+      const compatible = bank.filter(
+        (p) => p.tier === slot.tier && p.trapKind === slot.trapKind
+      );
+      expect(
+        compatible.length,
+        `No bank puzzles match ${slot.weekday} T${slot.tier} ${slot.trapKind}`
+      ).toBeGreaterThan(0);
     }
   });
 });
