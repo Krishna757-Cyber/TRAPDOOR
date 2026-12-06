@@ -1,10 +1,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Hono } from 'hono';
 import { handle } from 'hono/vercel';
-import { ensureBankLoaded } from '../src/server/core/bank';
-import type { ServerPlatform } from '../src/server/platform';
-import { InMemoryRedis } from '../src/server/redis/memory';
-import { createApiRouter } from '../src/server/routes/api';
+import { ensureBankLoaded } from './core/bank';
+import type { ServerPlatform } from './platform';
+import { InMemoryRedis } from './redis/memory';
+import { createApiRouter } from './routes/api';
 
 type ReqIdentity = {
   readonly userId: string;
